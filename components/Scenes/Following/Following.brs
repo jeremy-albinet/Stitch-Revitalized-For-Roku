@@ -199,7 +199,7 @@ end sub
 function findFocusedChannel(newContent as object) as dynamic
     old = m.rowlist.content
     focused = m.rowlist.rowItemFocused
-    if old = invalid or focused = invalid or newContent.getChildCount() = 0 then return invalid
+    if old = invalid or focused = invalid or focused.count() < 2 or newContent.getChildCount() = 0 then return invalid
     oldRow = old.getChild(focused[0])
     oldItem = invalid
     if oldRow <> invalid then oldItem = oldRow.getChild(focused[1])
