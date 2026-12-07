@@ -3,6 +3,8 @@ namespace tests
     @suite("Profiles")
     class ProfilesTests extends rooibos.BaseTestSuite
 
+        @describe("profilesWith / profilesWithout")
+
         @it("adds a section")
         sub profilesWith_adds()
             m.assertEqual(profilesWith([], "alice"), ["alice"])
