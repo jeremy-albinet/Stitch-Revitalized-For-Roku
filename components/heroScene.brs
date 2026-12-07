@@ -513,9 +513,6 @@ end sub
 
 sub onMenuSelection()
     menuItem = focusedMenuItem()
-    if menuItem <> ""
-        trackEvent("tab_visited", { tab: menuItem })
-    end if
     isFirstLoad = (m.activeNode = invalid)
     ' If user is already logged in, show them their user page
     if menuItem = "LoginPage" and get_setting("active_user", "$default$") <> "$default$"
