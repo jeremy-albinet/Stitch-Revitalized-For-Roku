@@ -1,6 +1,7 @@
 query GameDirectory_Query(
             $gameAlias: String!
             $channelsCount: Int!
+            $cursor: Cursor
         ) {
             currentUser {
                 id
@@ -14,14 +15,18 @@ query GameDirectory_Query(
                 boxArtURL
                 displayName
                 name
-                streams(first: $channelsCount) {
+                streams(first: $channelsCount, after: $cursor) {
                     edges {
+                        cursor
                         node {
                             id
                             __typename
                             previewImageURL
                             ...FocusableStreamCard_stream
                         }
+                    }
+                    pageInfo {
+                        hasNextPage
                     }
                 }
                 id

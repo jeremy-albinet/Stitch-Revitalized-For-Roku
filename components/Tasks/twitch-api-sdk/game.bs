@@ -22,12 +22,15 @@ function getGameDirectoryQuery()
         m.top.control = TaskControl.STOP
         return invalid
     end if
+    variables = {
+        "gameAlias": m.top.request.params.gamealias,
+        "channelsCount": 40
+    }
+    cursor = m.top.request.cursor
+    if cursor <> invalid and cursor <> "" then variables["cursor"] = cursor
     rsp = TwitchGraphQLRequest({
         query: ReadAsciiFile("pkg:/source/graphql/GameDirectory_Query_Directory.gql"),
-        variables: {
-            "gameAlias": m.top.request.params.gamealias,
-            "channelsCount": 40
-        }
+        variables: variables
     })
     if rsp = invalid
         m.top.response = invalid
@@ -49,8 +52,13 @@ function getGameDirectoryQuery()
     if skippedEdges > 0
         ? "[TwitchApiTask] getGameDirectoryQuery skipped "; skippedEdges; " malformed edge(s)"
     end if
+    nextCursor = ""
+    if validEdges.count() > 0 then nextCursor = validEdges.peek()?.cursor ?? ""
+    hasNextPage = (rsp?.data?.game?.streams?.pageInfo?.hasNextPage ?? false) and nextCursor <> ""
     m.top.response = {
-        edges: validEdges
+        edges: validEdges,
+        cursor: nextCursor,
+        hasNextPage: hasNextPage
     }
     m.top.control = TaskControl.STOP
     return invalid
