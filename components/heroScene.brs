@@ -399,6 +399,7 @@ sub onLoginFinished()
     m.validateOauthToken = destroyTask(m.validateOauthToken, "response")
     saveProfile(get_setting("active_user", "$default$"))
     m.menu.updateUserIcon = true
+    m.recentBar.reload = true
     if get_user_setting("device_code") = invalid
         m.getDeviceCodeTask = createApiTask("getRendezvouzToken", "handleDeviceCode")
     end if
@@ -412,6 +413,7 @@ end sub
 sub onLogoutFinished()
     ensureAnonDeviceCode()
     m.menu.updateUserIcon = true
+    m.recentBar.reload = true
     teardownAllScenes()
     ' Rebuild Settings so the logout option disappears
     m.activeNode = buildNode("Settings")
@@ -485,6 +487,7 @@ sub onAddAccount()
     m.addFromUser = get_setting("active_user", "$default$")
     deviceCode = get_user_setting("device_code")
     set_setting("active_user", "$default$")
+    m.recentBar.reload = true
     if deviceCode <> invalid then set_user_setting("device_code", deviceCode)
     teardownAllScenes()
     m.activeNode = buildNode("LoginPage")
