@@ -48,12 +48,12 @@ namespace tests
             m.assertEqual(len(cfg.message), 300)
         end sub
 
-        @it("remoteFlag returns the default when the config is missing")
+        ' remoteFlag reads the component's real m.global, which the test cannot replace (the app may have
+        ' loaded the live config already), so only the unknown-flag path is deterministic.
+        @it("remoteFlag returns the default for a flag the config does not have")
         sub flagDefault()
-            m.global = { remoteConfig: {} }
-            m.assertTrue(remoteFlag("adFix", true))
-            m.global = { remoteConfig: { adFix: false } }
-            m.assertFalse(remoteFlag("adFix", true))
+            m.assertEqual(remoteFlag("noSuchFlag", 42), 42)
+            m.assertFalse(remoteFlag("noSuchFlag", false))
         end sub
 
     end class
