@@ -9,6 +9,8 @@
         <field id="becameEmpty" type="bool" alwaysNotify="true" />
         <!-- Set true after the active account changed, to reload that account's list -->
         <field id="reload" type="bool" alwaysNotify="true" onChange="buildItems" />
+        <!-- Emitted for "Follow or unfollow" in the menu: { login, name } -->
+        <field id="followRequested" type="assocarray" alwaysNotify="true" />
     </interface>
 
     <script type="text/brightscript" uri="pkg:/source/utils/recentlyWatched.brs" />

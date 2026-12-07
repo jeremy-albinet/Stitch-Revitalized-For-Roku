@@ -1,0 +1,10 @@
+query FollowState($login: String!) {
+    user(login: $login) {
+        id
+        self {
+            follower {
+                followedAt
+            }
+        }
+    }
+}

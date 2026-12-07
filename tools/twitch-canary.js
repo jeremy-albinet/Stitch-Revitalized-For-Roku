@@ -155,6 +155,32 @@ const checks = [
         need(rsp, 'data.channel');
         return login;
     }],
+    ['FollowState_Query', async () => {
+        const login = ctx.liveLogin || FALLBACK_LOGIN;
+        const rsp = await gql(readGql('FollowState_Query.gql'), { login });
+        need(rsp, 'data.user.id');
+        return login;
+    }],
+    ['Follow/Unfollow mutations', async () => {
+        // Anonymous, so Twitch must reach the resolver and answer Unauthenticated. An unknown hash or
+        // a changed input type answers something else.
+        const ops = [
+            ['FollowButton_FollowUser', '800e7346bdf7e5278a3c1d3f21b2b56e2639928f86815677a7126b093b2fdd08', { disableNotifications: false, targetID: '1' }],
+            ['FollowButton_UnfollowUser', 'f7dae976ebf41c755ae2d758546bfd176b4eeb856656098bb40e0a672ca0d880', { targetID: '1' }],
+        ];
+        for (const [operationName, sha256Hash, input] of ops) {
+            const res = await fetch('https://gql.twitch.tv/gql', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Client-Id': CLIENT_ID, 'Device-ID': DEVICE_ID },
+                body: JSON.stringify({ operationName, variables: { input }, extensions: { persistedQuery: { version: 1, sha256Hash } } }),
+                signal: AbortSignal.timeout(20000),
+            });
+            const body = await res.json();
+            const code = get(body, 'errors.0.extensions.code');
+            if (code !== 'Unauthenticated') throw new Error(`${operationName}: expected Unauthenticated, got ${JSON.stringify(body).slice(0, 200)}`);
+        }
+        return 'hashes accepted';
+    }],
     ['StreamPlayer_Query', async () => {
         const login = requireLive();
         const rsp = await gql(readGql('StreamPlayer_Query.gql'), { login, platform: 'web_tv', playerType: 'pulsar', skipPlayToken: false });
