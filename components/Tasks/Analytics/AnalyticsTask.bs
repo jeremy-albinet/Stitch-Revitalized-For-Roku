@@ -115,6 +115,8 @@ sub sendIdentify(data as object)
             "$set": setProps
         }
     }
+    ' Same top-level props as capture events, so $identify can be broken down by app_version.
+    payload.properties.append(getGlobalProps())
 
     ' Saved only on delivery so a failed send retries on the next launch.
     if postToPostHog(payload) then set_setting("analytics.last_identify", serialized)
