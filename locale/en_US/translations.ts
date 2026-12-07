@@ -26,6 +26,16 @@
             <translation>Following</translation>
         </message>
         <message>
+            <source>Home</source>
+            <translation>Home</translation>
+            <context>Name of the first tab in the top menu</context>
+        </message>
+        <message>
+            <source>Continue Watching</source>
+            <translation>Continue Watching</translation>
+            <context>Title above a list of videos the user started and has not finished</context>
+        </message>
+        <message>
             <source>Offline Channels</source>
             <translation>Offline Channels</translation>
         </message>

@@ -122,6 +122,21 @@ sub handleRecommendedSections()
         ? "[Following] handleRecommendedSections: live follows parse error: "; e
     end try
     try
+        if rsp.continueWatching <> invalid and rsp.continueWatching.count() > 0
+            row = createObject("RoSGNode", "ContentNode")
+            row.title = tr("Continue Watching")
+            for i = 0 to rsp.continueWatching.count() - 1
+                if i = 15 then exit for
+                twitchContentNode = createObject("roSGNode", "TwitchContentNode")
+                setTwitchContentFields(twitchContentNode, rsp.continueWatching[i])
+                row.appendChild(twitchContentNode)
+            end for
+            contentCollection.appendChild(row)
+        end if
+    catch e
+        ? "[Following] handleRecommendedSections: continue watching parse error: "; e
+    end try
+    try
         if rsp.followedGames <> invalid and rsp.followedGames.count() > 0
             row = createObject("RoSGNode", "ContentNode")
             row.title = tr("followedCategories")
@@ -213,8 +228,10 @@ sub updateRowList(contentCollection)
     ? "updateRowList Done: "; TimeStamp()
 end sub
 
-' Identity of a tile across reloads: the streamer login, or the game id for category tiles.
+' Identity of a tile across reloads: the video id for VODs (their streamer also has a live tile),
+' else the streamer login, or the game id for category tiles.
 function focusKey(item as object) as string
+    if item.contentType = "VOD" and item.contentId <> invalid and item.contentId <> "" then return "vod:" + item.contentId
     if item.streamerLogin <> invalid and item.streamerLogin <> "" then return item.streamerLogin
     if item.contentType = "GAME" and item.contentId <> invalid and item.contentId <> "" then return "game:" + item.contentId
     return ""
@@ -268,11 +285,12 @@ sub handleItemSelected()
     end if
 
     ' Delegate to specific handler based on content type
-    if selectedItem.contentType = "LIVE"
-        ' Use the existing live handler for direct playback
+    if selectedItem.contentType = "LIVE" or selectedItem.contentType = "VOD"
+        ' Direct playback (a VOD resumes from its saved bookmark in VideoPlayer)
         handleLiveItemSelected()
     else
         ' Regular navigation for other content types
+        m.top.playContent = false
         m.top.contentSelected = selectedItem
     end if
 end sub

@@ -22,7 +22,7 @@ sub init()
     m.recentBar.observeField("becameEmpty", "onRecentEmpty")
     m.menu = m.top.findNode("MenuBar")
     m.menu.showSearchIcon = false
-    menuOptions = ["Following", "Browse", "Search"]
+    menuOptions = ["Home", "Browse", "Search"]
     if m.global.appInfo.IsDev then menuOptions.push("Anonymous")
     m.menu.menuOptionsText = menuOptions
     m.menu.observeField("buttonSelected", "onMenuSelection")
@@ -169,7 +169,7 @@ sub cleanUserData()
     else
         for each key in getRegistryKeys("$default$")
             ' Bookmarks are per device, not per account: keep them so anonymous replays resume.
-            if key <> "temp_device_code" and key <> "device_code" and key <> "VideoBookmarks"
+            if key <> "temp_device_code" and key <> "device_code" and key <> "VideoBookmarks" and key <> "VideoBookmarkTimes"
                 unset_user_setting(key)
             end if
         end for
@@ -332,7 +332,7 @@ function buildNode(name)
     if name = invalid then return invalid
 
     ' Dispatch to scene-specific factory
-    if name = "Following"
+    if name = "Home"
         newNode = build_Following()
     else if name = "Anonymous"
         newNode = build_Anonymous()
@@ -404,7 +404,7 @@ sub onLoginFinished()
         m.getDeviceCodeTask = createApiTask("getRendezvouzToken", "handleDeviceCode")
     end if
     teardownAllScenes()
-    m.activeNode = buildNode("Following")
+    m.activeNode = buildNode("Home")
     if m.activeNode <> invalid
         m.activeNode.setFocus(true)
     end if

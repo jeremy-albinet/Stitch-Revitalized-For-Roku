@@ -704,6 +704,13 @@ sub saveLocalBookmark(videoId as string, position as integer)
     if bookmarks.Count() >= 200 and not bookmarks.DoesExist(videoId) then bookmarks = {}
     bookmarks[videoId] = position.toStr()
     set_user_setting("VideoBookmarks", FormatJson(bookmarks))
+    ' Last-saved time per VOD: orders the Home "Continue Watching" row.
+    times = invalid
+    rawTimes = get_user_setting("VideoBookmarkTimes", "")
+    if rawTimes <> "" then times = ParseJSON(rawTimes)
+    if type(times) <> "roAssociativeArray" or times.Count() >= 200 then times = {}
+    times[videoId] = CreateObject("roDateTime").AsSeconds()
+    set_user_setting("VideoBookmarkTimes", FormatJson(times))
 end sub
 
 sub showErrorMessage(title as string, message as string)

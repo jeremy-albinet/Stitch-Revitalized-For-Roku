@@ -5,7 +5,7 @@
 
 function build_Following()
     node = createObject("roSGNode", "Following")
-    node.id = "Following"
+    node.id = "Home"
     node.translation = [0, 0]
     return node
 end function
