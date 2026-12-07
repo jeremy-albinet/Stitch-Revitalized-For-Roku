@@ -601,6 +601,8 @@ sub onContentSelected()
     end if
     if m.activeNode.playContent = true
         id = "VideoPlayer"
+        ' One-shot: a scene reused after Back must not turn its next selection into playback.
+        m.activeNode.playContent = false
     end if
     holdContent = m.activeNode.contentSelected.getFields()
     content = createObject("roSGNode", "TwitchContentNode")
