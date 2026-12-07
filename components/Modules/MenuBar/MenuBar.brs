@@ -177,12 +177,20 @@ function buildIcon(icon)
     newItem.focusFootprintBitmapUri = "pkg:/images/focusfootprint.9.png"
     newItem.focusBitmapUri = "pkg:/images/focusfootprint.9.png"
     newItem.showFocusFootprint = false
-    newItem.getchild(3).blendColor = m.top.menuTextColor
-    newItem.getchild(3).width = m.top.menuFontSize * 2
-    newItem.getchild(3).height = m.top.menuFontSize * 2
-    newItem.getchild(4).blendColor = m.top.menuFocusColor
-    newItem.getchild(4).width = m.top.menuFontSize * 2
-    newItem.getchild(4).height = m.top.menuFontSize * 2
+    ' Children 3 and 4 are the Button's icon posters on Roku; brs-engine's Button lacks them.
+    iconSize = m.top.menuFontSize * 2
+    icon = newItem.getchild(3)
+    if icon <> invalid
+        icon.blendColor = m.top.menuTextColor
+        icon.width = iconSize
+        icon.height = iconSize
+    end if
+    focusedIcon = newItem.getchild(4)
+    if focusedIcon <> invalid
+        focusedIcon.blendColor = m.top.menuFocusColor
+        focusedIcon.width = iconSize
+        focusedIcon.height = iconSize
+    end if
     return newItem
 end function
 
