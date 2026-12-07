@@ -4,6 +4,10 @@ sub init()
     ' m.top.observeField("itemFocused", "onGetFocus")
     m.rowlist = m.top.findNode("homeRowList")
     m.rowlist.ObserveField("itemSelected", "handleItemSelected")
+    m.rowlist.observeField("rowItemFocused", "onItemFocused")
+    m.cursor = ""
+    m.hasMore = false
+    m.loadingMore = false
 end sub
 
 sub updatePage()
@@ -13,10 +17,13 @@ sub updatePage()
     })
 end sub
 
-function buildContentNodeFromShelves(streams)
+' partialRow: the last, still short row of the grid when appending a next page. It is already in
+' the RowList content, so it is filled in place and never added to the returned collection.
+function buildContentNodeFromShelves(streams, partialRow = invalid)
     itemsPerRow = getStreamTile().perRow
     contentCollection = createObject("RoSGNode", "ContentNode")
-    row = createObject("RoSGNode", "ContentNode")
+    row = partialRow
+    if row = invalid then row = createObject("RoSGNode", "ContentNode")
     for i = 0 to (streams.count() - 1) step 1
         stream = streams[i]
         if stream = invalid or stream.node = invalid or stream.node.broadcaster = invalid then continue for
@@ -39,12 +46,13 @@ function buildContentNodeFromShelves(streams)
         ' rowItem.ShortDescriptionLine2 = stream.node.game.displayName
         row.appendChild(rowItem)
         if row.getChildCount() = itemsPerRow
-            contentCollection.appendChild(row)
+            if partialRow = invalid then contentCollection.appendChild(row)
+            partialRow = invalid
             row = createObject("RoSGNode", "ContentNode")
         end if
     end for
     ' Keep the last, partly filled row: small categories have fewer streams than one row.
-    if row.getChildCount() > 0
+    if partialRow = invalid and row.getChildCount() > 0
         contentCollection.appendChild(row)
     end if
     return contentCollection
@@ -77,6 +85,57 @@ sub handleRecommendedSections()
     if rsp = invalid then return
     contentCollection = buildContentNodeFromShelves(rsp.edges)
     updateRowList(contentCollection)
+    saveCursor(rsp)
+end sub
+
+sub saveCursor(rsp)
+    m.hasMore = rsp.hasNextPage = true
+    m.cursor = rsp.cursor
+end sub
+
+' Fetch the next page when focus is within 3 rows of the end of the grid.
+sub onItemFocused()
+    if not m.hasMore or m.loadingMore or m.rowlist.content = invalid then return
+    focused = m.rowlist.rowItemFocused
+    if focused = invalid then return
+    if m.rowlist.content.getChildCount() - focused[0] > 3 then return
+    m.loadingMore = true
+    m.moreTask = destroyTask(m.moreTask, "response")
+    m.moreTask = createApiTask("getGameDirectoryQuery", "onMoreResponse", {
+        params: { gameAlias: m.top.contentRequested.gameName },
+        cursor: m.cursor
+    })
+end sub
+
+' A failed fetch (invalid) leaves the grid as is; the next focus move near the end retries.
+sub onMoreResponse()
+    m.loadingMore = false
+    rsp = m.moreTask.response
+    if rsp = invalid then return
+    content = m.rowlist.content
+    if content = invalid then return
+    partialRow = invalid
+    lastRow = content.getChild(content.getChildCount() - 1)
+    if lastRow <> invalid and lastRow.getChildCount() < getStreamTile().perRow then partialRow = lastRow
+    newRows = buildContentNodeFromShelves(rsp.edges, partialRow)
+    saveCursor(rsp)
+    count = newRows.getChildCount()
+    if count = 0 then return
+    config = getRowConfig("LIVE", false)
+    if config = invalid then return
+    sizes = m.rowlist.rowItemSize
+    heights = m.rowlist.rowHeights
+    labels = m.rowlist.showRowLabel
+    for i = 1 to count
+        sizes.push(config.itemSize)
+        heights.push(config.rowHeight)
+        labels.push(false)
+    end for
+    content.appendChildren(newRows.getChildren(count, 0))
+    m.rowlist.rowItemSize = sizes
+    m.rowlist.rowHeights = heights
+    m.rowlist.showRowLabel = labels
+    m.rowlist.numRows = content.getChildCount()
 end sub
 
 sub handleItemSelected()
@@ -101,6 +160,14 @@ end sub
 sub updateRowListFocusFeedback()
     if m.rowlist = invalid then return
     m.rowlist.drawFocusFeedback = m.top.focusedChild <> invalid and m.top.focusedChild.id = "homeRowList"
+end sub
+
+sub onDestroy()
+    m.top.unobserveField("focusedChild")
+    m.rowlist.unobserveField("itemSelected")
+    m.rowlist.unobserveField("rowItemFocused")
+    m.GetContentTask = destroyTask(m.GetContentTask, "response")
+    m.moreTask = destroyTask(m.moreTask, "response")
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

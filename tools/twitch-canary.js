@@ -113,7 +113,13 @@ const checks = [
     ['GameDirectory_Query_Directory', async () => {
         const game = ctx.game || FALLBACK_GAME;
         const rsp = await gql(readGql('GameDirectory_Query_Directory.gql'), { gameAlias: game, channelsCount: 40 });
-        return `${game}: ${need(rsp, 'data.game.streams.edges', 'array').length} streams`;
+        const edges = need(rsp, 'data.game.streams.edges', 'array');
+        const cursor = get(edges, `${edges.length - 1}.cursor`);
+        if (get(rsp, 'data.game.streams.pageInfo.hasNextPage') && cursor) {
+            const next = await gql(readGql('GameDirectory_Query_Directory.gql'), { gameAlias: game, channelsCount: 40, cursor });
+            need(next, 'data.game.streams.edges', 'array');
+        }
+        return `${game}: ${edges.length} streams, next page ok`;
     }],
     ['GameDirectory_Query_Category', async () => {
         const game = ctx.game || FALLBACK_GAME;
