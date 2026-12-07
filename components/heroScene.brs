@@ -155,21 +155,6 @@ function getAvailableMemoryKb() as dynamic
     return invalid
 end function
 
-' Login moves device_code out of $default$, so falling back to anonymous needs a new one for GQL requests.
-' Only stores it: the user is in Settings or the picker, and content loads once they leave.
-sub ensureAnonDeviceCode()
-    if get_user_setting("device_code") <> invalid or m.anonDeviceCodeTask <> invalid then return
-    m.anonDeviceCodeTask = createApiTask("getRendezvouzToken", "onAnonDeviceCode")
-end sub
-
-sub onAnonDeviceCode()
-    response = m.anonDeviceCodeTask.response
-    m.anonDeviceCodeTask = destroyTask(m.anonDeviceCodeTask, "response")
-    if response?.device_code <> invalid and get_setting("active_user", "$default$") = "$default$"
-        set_user_setting("device_code", response.device_code)
-    end if
-end sub
-
 sub cleanUserData()
     active_user = get_setting("active_user", "$default$")
     if active_user <> "$default$"
@@ -212,7 +197,6 @@ sub ValidateUserLogin()
         ? "User Token Seems Valid"
     else
         cleanUserData()
-        ensureAnonDeviceCode()
         m.menu.updateUserIcon = true
         if m.validatingFromPicker
             onLogoutFinished()
