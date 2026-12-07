@@ -110,6 +110,87 @@
         ]
     },
     {
+        "title": "Stream Language",
+        "description": "Only show streams in this language on category pages. Applies the next time a category opens.",
+        "settingName": "directory.language",
+        "type": "radio",
+        "default": "all",
+        "options": [
+            {
+                "title": "All languages",
+                "id": "all"
+            },
+            {
+                "title": "English",
+                "id": "en"
+            },
+            {
+                "title": "Spanish",
+                "id": "es"
+            },
+            {
+                "title": "Portuguese",
+                "id": "pt"
+            },
+            {
+                "title": "French",
+                "id": "fr"
+            },
+            {
+                "title": "German",
+                "id": "de"
+            },
+            {
+                "title": "Italian",
+                "id": "it"
+            },
+            {
+                "title": "Russian",
+                "id": "ru"
+            },
+            {
+                "title": "Japanese",
+                "id": "ja"
+            },
+            {
+                "title": "Korean",
+                "id": "ko"
+            },
+            {
+                "title": "Chinese",
+                "id": "zh"
+            },
+            {
+                "title": "Turkish",
+                "id": "tr"
+            },
+            {
+                "title": "Polish",
+                "id": "pl"
+            },
+            {
+                "title": "Dutch",
+                "id": "nl"
+            },
+            {
+                "title": "Swedish",
+                "id": "sv"
+            },
+            {
+                "title": "Czech",
+                "id": "cs"
+            },
+            {
+                "title": "Arabic",
+                "id": "ar"
+            },
+            {
+                "title": "Thai",
+                "id": "th"
+            }
+        ]
+    },
+    {
         "title": "Anonymous Analytics",
         "description": "Share anonymous usage data to help improve Stitch. No personal information is collected. Changes take effect on next app start.",
         "settingName": "analytics.enabled",

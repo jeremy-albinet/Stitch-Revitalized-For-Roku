@@ -118,6 +118,8 @@ const checks = [
         if (get(rsp, 'data.game.streams.pageInfo.hasNextPage') && cursor) {
             const next = await gql(readGql('GameDirectory_Query_Directory.gql'), { gameAlias: game, channelsCount: 40, cursor });
             need(next, 'data.game.streams.edges', 'array');
+            const es = await gql(readGql('GameDirectory_Query_Directory.gql'), { gameAlias: game, channelsCount: 40, languages: ['es'] });
+            need(es, 'data.game.streams.edges', 'array');
         }
         return `${game}: ${edges.length} streams, next page ok`;
     }],
