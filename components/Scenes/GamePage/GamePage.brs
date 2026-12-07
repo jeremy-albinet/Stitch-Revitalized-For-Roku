@@ -93,6 +93,7 @@ sub handleRecommendedSections()
     m.seenLogins = {}
     contentCollection = buildContentNodeFromShelves(rsp.edges)
     updateRowList(contentCollection)
+    m.top.findNode("emptyLabel").visible = contentCollection.getChildCount() = 0
     saveCursor(rsp)
 end sub
 

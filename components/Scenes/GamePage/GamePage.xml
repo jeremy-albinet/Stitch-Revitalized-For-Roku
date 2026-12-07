@@ -17,6 +17,13 @@
             text="Browse"
             fontSize="48"
             fontUri="pkg:/fonts/Archivo-Bold.otf" />
+        <SimpleLabel
+            id="emptyLabel"
+            translation="[100,140]"
+            text="No streams right now. Check Stream Language in Settings."
+            fontSize="32"
+            fontUri="pkg:/fonts/Archivo-Bold.otf"
+            visible="false" />
         <RowList
             id="homeRowList"
             visible="true"
