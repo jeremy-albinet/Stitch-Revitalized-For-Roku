@@ -2,6 +2,7 @@ query GameDirectory_Query(
             $gameAlias: String!
             $channelsCount: Int!
             $cursor: Cursor
+            $languages: [String!]
         ) {
             currentUser {
                 id
@@ -15,7 +16,7 @@ query GameDirectory_Query(
                 boxArtURL
                 displayName
                 name
-                streams(first: $channelsCount, after: $cursor) {
+                streams(first: $channelsCount, after: $cursor, options: { languages: $languages }) {
                     edges {
                         cursor
                         node {
