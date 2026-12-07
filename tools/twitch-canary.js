@@ -80,7 +80,7 @@ async function usher(url) {
 class Skip extends Error {}
 
 // Inputs derived from earlier results, so nothing depends on a hard-coded channel being live.
-const ctx = { liveLogin: null, game: null, vodId: null };
+const ctx = { liveLogin: null, game: null, vodId: null, vodIds: [] };
 
 function noteStreams(nodes) {
     const stream = nodes.find((n) => n && n.__typename === 'Stream' && get(n, 'broadcaster.login'));
@@ -135,11 +135,9 @@ const checks = [
             const channel = need(rsp, 'data.channel');
             if (!('videoShelves' in channel)) throw new Error('missing data.channel.videoShelves');
             const items = (get(channel, 'videoShelves.edges') || []).flatMap((e) => get(e, 'node.items') || []);
-            const vod = items.find((i) => i && i.__typename === 'Video');
-            if (vod) {
-                ctx.vodId = vod.id;
-                break;
-            }
+            // A few per channel: the playback check needs a public one, and a channel can be all subscriber-only.
+            ctx.vodIds.push(...items.filter((i) => i && i.__typename === 'Video').slice(0, 5).map((i) => i.id));
+            ctx.vodId = ctx.vodId || ctx.vodIds[0] || null;
         }
         return `${logins[0]}, vod=${ctx.vodId || 'none'}`;
     }],
@@ -178,14 +176,21 @@ const checks = [
     }],
     ['playback: vod (GetTwitchContent)', async () => {
         if (!ctx.vodId) throw new Skip('no VOD id found on the channel pages');
-        const rsp = await gql(readInlineQuery('VodPlayerWrapper_Query'), { videoId: ctx.vodId, platform: 'web_tv', playerType: 'pulsar', skipPlayToken: false });
-        const token = need(rsp, 'data.video.playbackAccessToken');
+        // Subscriber-only VODs restrict every rendition and 403 anonymously by design: use the first public one.
+        let rsp, token;
+        for (const videoId of ctx.vodIds) {
+            rsp = await gql(readInlineQuery('VodPlayerWrapper_Query'), { videoId, platform: 'web_tv', playerType: 'pulsar', skipPlayToken: false });
+            token = need(rsp, 'data.video.playbackAccessToken');
+            if (!(get(JSON.parse(token.value), 'chansub.restricted_bitrates') || []).length) break;
+            token = null;
+        }
+        if (!token) throw new Skip(`all ${ctx.vodIds.length} VODs on the channel page are subscriber-only`);
         const params = new URLSearchParams({
             playlist_include_framerate: 'true', allow_source: 'true', player_type: 'pulsar', player_backend: 'mediaplayer',
             reassignments_supported: 'true', nauth: token.value, nauthsig: token.signature,
         });
         await usher(`https://usher.ttvnw.net/vod/${rsp.data.video.id}.m3u8?${params}`);
-        return `${ctx.vodId}: #EXTM3U`;
+        return `${rsp.data.video.id}: #EXTM3U`;
     }],
 ];
 
