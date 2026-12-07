@@ -1,0 +1,63 @@
+# Up to 12 videos by id (the twitch API has no ids filter). Unused slots repeat the first id.
+query ContinueWatching_Query($id0: ID, $id1: ID, $id2: ID, $id3: ID, $id4: ID, $id5: ID, $id6: ID, $id7: ID, $id8: ID, $id9: ID, $id10: ID, $id11: ID) {
+    v0: video(id: $id0) {
+        ...ContinueWatchingVideo
+    }
+    v1: video(id: $id1) {
+        ...ContinueWatchingVideo
+    }
+    v2: video(id: $id2) {
+        ...ContinueWatchingVideo
+    }
+    v3: video(id: $id3) {
+        ...ContinueWatchingVideo
+    }
+    v4: video(id: $id4) {
+        ...ContinueWatchingVideo
+    }
+    v5: video(id: $id5) {
+        ...ContinueWatchingVideo
+    }
+    v6: video(id: $id6) {
+        ...ContinueWatchingVideo
+    }
+    v7: video(id: $id7) {
+        ...ContinueWatchingVideo
+    }
+    v8: video(id: $id8) {
+        ...ContinueWatchingVideo
+    }
+    v9: video(id: $id9) {
+        ...ContinueWatchingVideo
+    }
+    v10: video(id: $id10) {
+        ...ContinueWatchingVideo
+    }
+    v11: video(id: $id11) {
+        ...ContinueWatchingVideo
+    }
+}
+
+fragment ContinueWatchingVideo on Video {
+    id
+    __typename
+    title
+    viewCount
+    createdAt
+    lengthSeconds
+    previewThumbnailURL
+    owner {
+        id
+        __typename
+        login
+        displayName
+        profileImageURL(width: 50)
+    }
+    game {
+        id
+        __typename
+        name
+        displayName
+        boxArtURL
+    }
+}

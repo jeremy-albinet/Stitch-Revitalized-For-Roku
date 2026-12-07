@@ -170,6 +170,15 @@ const checks = [
     ['FollowingPage_Query', async () => {
         throw new Skip('needs auth (reads the logged-in user\'s follows)');
     }],
+    ['ContinueWatching_Query', async () => {
+        if (!ctx.vodId) throw new Skip('no VOD id found on the channel pages');
+        // 12 id slots; the app repeats the first id in the unused ones.
+        const variables = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`id${i}`, ctx.vodId]));
+        const rsp = await gql(readGql('ContinueWatching_Query.gql'), variables);
+        need(rsp, 'data.v0.owner.login');
+        need(rsp, 'data.v11.lengthSeconds');
+        return ctx.vodId;
+    }],
     ['playback: live (GetTwitchContent)', async () => {
         const login = requireLive();
         const rsp = await gql(readInlineQuery('StreamPlayer_Query'), { login, platform: 'web_tv', playerType: 'roku', skipPlayToken: false });

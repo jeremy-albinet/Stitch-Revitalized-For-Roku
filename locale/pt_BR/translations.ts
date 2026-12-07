@@ -25,6 +25,16 @@
             <translation>Seguindo</translation>
         </message>
         <message>
+            <source>Home</source>
+            <translation>Início</translation>
+            <context>Name of the first tab in the top menu</context>
+        </message>
+        <message>
+            <source>Continue Watching</source>
+            <translation>Continuar assistindo</translation>
+            <context>Title above a list of videos the user started and has not finished</context>
+        </message>
+        <message>
             <source>Offline Channels</source>
             <translation>Canais Offline</translation>
         </message>

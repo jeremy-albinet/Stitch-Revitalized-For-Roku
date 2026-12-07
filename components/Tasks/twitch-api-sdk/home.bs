@@ -37,11 +37,15 @@ function getFollowingPageQuery() as object
         }
     })
     if rsp <> invalid
+        ' Second request, only when logged in: a failure just leaves the Continue Watching row out.
+        continueWatching = []
+        if get_setting("active_user", "$default$") <> "$default$" then continueWatching = api.twitch.home.getContinueWatching()
         m.top.response = {
             shelves: api.twitch.home.extractShelves(rsp),
             liveFollows: api.twitch.home.extractLiveFollows(rsp),
             offlineFollows: api.twitch.home.extractOfflineFollows(rsp),
-            followedGames: api.twitch.home.extractFollowedGames(rsp)
+            followedGames: api.twitch.home.extractFollowedGames(rsp),
+            continueWatching: continueWatching
         }
     else
         m.top.response = invalid
@@ -167,6 +171,72 @@ namespace api.twitch.home
             end try
         end for
         return results
+    end function
+
+    ' Unfinished VODs from the local bookmarks (VideoBookmarks: id -> seconds, VideoBookmarkTimes: id -> last
+    ' saved epoch), most recently watched first. Twitch's own viewing history stays empty for third-party
+    ' clients, so the bookmarks are the only source. Skips VODs that are 95% watched or more.
+    function getContinueWatching() as object
+        positions = parseJsonAA(get_user_setting("VideoBookmarks", ""))
+        times = parseJsonAA(get_user_setting("VideoBookmarkTimes", ""))
+        entries = []
+        for each id in times
+            if positions.DoesExist(id) and Val(positions[id]) > 0 then entries.push({ id: id, at: times[id] })
+        end for
+        entries.sortBy("at", "r")
+        ' The query has 12 id slots: unused slots repeat the first id and are ignored below.
+        count = entries.count()
+        if count = 0 then return []
+        if count > 12 then count = 12
+        variables = {}
+        for i = 0 to 11
+            variables["id" + i.toStr()] = entries[i < count ? i : 0].id
+        end for
+        rsp = TwitchGraphQLRequest({
+            query: ReadAsciiFile("pkg:/source/graphql/ContinueWatching_Query.gql"),
+            variables: variables
+        })
+        if rsp = invalid then return []
+        results = []
+        for i = 0 to count - 1
+            try
+                node = rsp?.data?["v" + i.toStr()]
+                if node = invalid or node.owner = invalid then continue for
+                position = Val(positions[node.id])
+                length = node.lengthSeconds ?? 0
+                if length > 0 and position >= length * 0.95 then continue for
+                item = {
+                    contentId: node.id,
+                    contentType: ContentType.VOD,
+                    contentTitle: node.title,
+                    viewersCount: node.viewCount,
+                    datePublished: node.createdAt,
+                    streamerDisplayName: node.owner.displayName,
+                    streamerLogin: node.owner.login,
+                    streamerId: node.owner.id,
+                    streamerProfileImageUrl: node.owner.profileImageURL
+                }
+                thumb = node.previewThumbnailURL
+                if thumb <> invalid and Len(thumb) > 20 then item.previewImageURL = Left(thumb, Len(thumb) - 20) + "320x180." + Right(thumb, 3)
+                if node.game <> invalid
+                    item.gameDisplayName = node.game.displayName
+                    item.gameId = node.game.id
+                    item.gameName = node.game.name
+                    if node.game.boxArtURL <> invalid and Len(node.game.boxArtURL) > 20 then item.gameBoxArtUrl = Left(node.game.boxArtURL, Len(node.game.boxArtURL) - 20) + "188x250.jpg"
+                end if
+                results.push(item)
+            catch e
+                ? "[TwitchApiTask] getContinueWatching: failed to parse item: "; e
+            end try
+        end for
+        return results
+    end function
+
+    function parseJsonAA(raw as dynamic) as object
+        parsed = invalid
+        if raw <> invalid and raw <> "" then parsed = ParseJSON(raw)
+        if type(parsed) <> "roAssociativeArray" then return {}
+        return parsed
     end function
 
     function extractOfflineFollows(rsp as object) as object
