@@ -3,6 +3,14 @@
 ' Versions are displayed in ascending order; multiple versions are shown when the user skipped an update.
 function getChangelog() as object
     return {
+        "3.2.0": [
+            "New: Several Twitch accounts on one Roku - add and switch them in Settings > Switch Profile",
+            "New: Categories you follow now show up on the Following page",
+            "New: Category pages keep loading more streams as you scroll down",
+            "New: Stream Language setting - show only streams in your language on category pages",
+            "Fix: The app no longer closes by itself on the Following page",
+            "Fix: After you log out, Browse and Following load right away"
+        ],
         "3.1.0": [
             "Fix: Streams no longer freeze about 30 seconds after an ad break",
             "Fix: A stream that froze no longer replays the ads when it recovers",
