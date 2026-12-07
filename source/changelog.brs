@@ -5,12 +5,14 @@ function getChangelog() as object
     return {
         "3.2.0": [
             "New: Several Twitch accounts on one Roku - add and switch them in Settings > Switch Profile",
-            "New: Categories you follow now show up on the Following page",
+            "New: Following is now Home, with a Continue Watching row for videos you started",
+            "New: Press * on a channel to follow or unfollow it",
+            "New: Categories you follow now show up on Home",
             "New: Category pages keep loading more streams as you scroll down",
             "New: Stream Language setting - show only streams in your language on category pages",
             "Fix: The app no longer closes by itself on the Following page",
-            "Fix: After you log out, Browse and Following load right away",
-            "New: Support Stitch from Settings - scan the QR code to buy me a coffee"
+            "Fix: After you log out, Browse and Home load right away",
+            "Fix: Selecting an offline channel opens its page instead of an error"
         ],
         "3.1.0": [
             "Fix: Streams no longer freeze about 30 seconds after an ad break",
