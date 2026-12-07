@@ -708,8 +708,16 @@ sub saveLocalBookmark(videoId as string, position as integer)
     times = invalid
     rawTimes = get_user_setting("VideoBookmarkTimes", "")
     if rawTimes <> "" then times = ParseJSON(rawTimes)
-    if type(times) <> "roAssociativeArray" or times.Count() >= 200 then times = {}
+    if type(times) <> "roAssociativeArray" then times = {}
     times[videoId] = CreateObject("roDateTime").AsSeconds()
+    ' The row shows 12: keep the 20 newest so this stays small in the shared ~16 KB registry.
+    while times.Count() > 20
+        oldestId = invalid
+        for each id in times
+            if oldestId = invalid or times[id] < times[oldestId] then oldestId = id
+        end for
+        times.Delete(oldestId)
+    end while
     set_user_setting("VideoBookmarkTimes", FormatJson(times))
 end sub
 
