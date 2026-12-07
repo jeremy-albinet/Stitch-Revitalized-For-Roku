@@ -5,8 +5,8 @@ function getChangelog() as object
     return {
         "3.2.0": [
             "New: Several Twitch accounts on one Roku - add and switch them in Settings > Switch Profile",
-            "New: Following is now Home, with a Continue Watching row for videos you started",
-            "New: Press * on a channel to follow or unfollow it",
+            "New: Following is now Home, with a Continue Watching row that picks up where you left off, here or on twitch.tv",
+            "New: Press * on a channel to follow or unfollow it, or on a Continue Watching video to remove it",
             "New: Categories you follow now show up on Home",
             "New: Category pages keep loading more streams as you scroll down",
             "New: Stream Language setting - show only streams in your language on category pages",
