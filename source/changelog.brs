@@ -9,7 +9,8 @@ function getChangelog() as object
             "New: Category pages keep loading more streams as you scroll down",
             "New: Stream Language setting - show only streams in your language on category pages",
             "Fix: The app no longer closes by itself on the Following page",
-            "Fix: After you log out, Browse and Following load right away"
+            "Fix: After you log out, Browse and Following load right away",
+            "New: Support Stitch from Settings - scan the QR code to buy me a coffee"
         ],
         "3.1.0": [
             "Fix: Streams no longer freeze about 30 seconds after an ad break",
