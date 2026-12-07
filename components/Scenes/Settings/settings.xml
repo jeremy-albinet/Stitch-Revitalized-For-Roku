@@ -51,7 +51,7 @@
                     </ContentNode>
                 </RadioButtonList>
             </LayoutGroup>
-            <RadioButtonList id="radioSetting" checkedIconUri="pkg:/images/checkmark.png" focusedCheckedIconUri="pkg:/images/checkmark.png" translation="[930, 230]" itemSize="[854, 72]" visible="false" focusBitmapUri="pkg:/images/focusindicator.9.png" focusFootprintBitmapUri="null" focusedColor="0xFFFFFFFF" vertFocusAnimationStyle="floatingFocus" />
+            <RadioButtonList id="radioSetting" checkedIconUri="pkg:/images/checkmark.png" focusedCheckedIconUri="pkg:/images/checkmark.png" translation="[930, 230]" itemSize="[854, 72]" numRows="7" visible="false" focusBitmapUri="pkg:/images/focusindicator.9.png" focusFootprintBitmapUri="null" focusedColor="0xFFFFFFFF" vertFocusAnimationStyle="floatingFocus" />
         </Group>
     </children>
     <script type="text/brightscript" uri="settings.brs" />
