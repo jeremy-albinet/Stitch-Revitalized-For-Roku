@@ -20,6 +20,7 @@ sub init()
     m.recentBar = m.top.findNode("recentlyWatchedBar")
     m.recentBar.observeField("contentSelected", "onRecentSelected")
     m.recentBar.observeField("becameEmpty", "onRecentEmpty")
+    m.recentBar.observeField("followRequested", "onFollowRequested")
     m.menu = m.top.findNode("MenuBar")
     m.menu.showSearchIcon = false
     menuOptions = ["Home", "Browse", "Search"]
@@ -672,6 +673,14 @@ function onKeyEvent(key, press) as boolean
         return true
     end if
 
+    if key = "options"
+        target = invalid
+        if isFollowAvailable() then target = followTargetFromPage()
+        if target = invalid then return false
+        startFollowFlow(target.login, target.name)
+        return true
+    end if
+
     if key = "up"
         if m.activeNode.id <> "GamePage" and m.activeNode.id <> "ChannelPage" and m.activeNode.id <> "VideoPlayer"
             m.recentBar.itemHasFocus = false
@@ -705,6 +714,7 @@ function onKeyEvent(key, press) as boolean
 end function
 
 sub onDestroy()
+    destroyFollow()
     m.remoteConfigTask = destroyTask(m.remoteConfigTask, "result")
     if m.remoteMessageDialog <> invalid
         m.remoteMessageDialog.unobserveField("buttonSelected")

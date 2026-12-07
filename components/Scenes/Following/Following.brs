@@ -42,6 +42,10 @@ sub refreshFollowing(minAge as integer)
     m.GetContentTask = createApiTask("getFollowingPageQuery", "decideRoute")
 end sub
 
+sub onRefreshNow()
+    refreshFollowing(0)
+end sub
+
 sub decideRoute()
     ? "DecideRoute"; TimeStamp()
     m.loading = false

@@ -3,8 +3,9 @@ function followChannel() as object
         operationName: "FollowButton_FollowUser",
         variables: {
             input: {
-                disableNotifications: false,
-                targetID: m.top.request.params.id
+                ' Quoted keys: unquoted AA keys are lowercased by FormatJson and Twitch rejects them
+                "disableNotifications": false,
+                "targetID": m.top.request.params.id
             }
         },
         extensions: {
@@ -28,7 +29,7 @@ function unfollowChannel() as object
         operationName: "FollowButton_UnfollowUser",
         variables: {
             input: {
-                targetID: m.top.request.params.id
+                "targetID": m.top.request.params.id
             }
         },
         extensions: {
@@ -42,6 +43,22 @@ function unfollowChannel() as object
         m.top.response = rsp
     else
         m.top.response = { "response": invalid }
+    end if
+    m.top.control = TaskControl.STOP
+    return invalid
+end function
+
+' Boundary-layer: { id, following } for a login, or invalid on failure or unknown user.
+function getFollowState() as object
+    rsp = TwitchGraphQLRequest({
+        query: ReadAsciiFile("pkg:/source/graphql/FollowState_Query.gql"),
+        variables: { "login": m.top.request.params.login }
+    })
+    user = rsp?.data?.user
+    if user = invalid or user.id = invalid
+        m.top.response = invalid
+    else
+        m.top.response = { id: user.id, following: user?.self?.follower <> invalid }
     end if
     m.top.control = TaskControl.STOP
     return invalid

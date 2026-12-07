@@ -226,8 +226,17 @@ sub showOptionsDialog()
     if name = invalid or name = "" then name = data.login
     pinLabel = tr("Pin")
     if data.pinned = true then pinLabel = tr("Unpin")
-    m.dialogActions = ["pin", "remove", "clearall", "cancel"]
-    openDialog(name, "", [pinLabel, tr("Remove from sidebar"), tr("Clear all recent"), tr("Cancel")], "onOptionsButton")
+    actions = ["pin"]
+    labels = [pinLabel]
+    ' Follow needs a Twitch login; heroScene looks up the state and asks.
+    if get_setting("active_user", "$default$") <> "$default$" and get_user_setting("access_token") <> invalid
+        actions.push("follow")
+        labels.push(tr("Follow or unfollow"))
+    end if
+    actions.append(["remove", "clearall", "cancel"])
+    labels.append([tr("Remove from sidebar"), tr("Clear all recent"), tr("Cancel")])
+    m.dialogActions = actions
+    openDialog(name, "", labels, "onOptionsButton")
 end sub
 
 sub openDialog(title as string, message as string, buttons as object, callback as string)
@@ -268,6 +277,12 @@ sub onOptionsButton()
     if action = "pin"
         closeDialog()
         togglePinSelected()
+    else if action = "follow"
+        data = m.items[m.currentIndex].itemData
+        name = data.displayName
+        if name = invalid or name = "" then name = data.login
+        closeDialog()
+        m.top.followRequested = { login: data.login, name: name }
     else if action = "remove"
         closeDialog()
         removeSelected()
