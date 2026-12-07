@@ -1,5 +1,5 @@
-# Up to 12 videos by id (the twitch API has no ids filter). Unused slots repeat the first id.
-query ContinueWatching_Query($id0: ID, $id1: ID, $id2: ID, $id3: ID, $id4: ID, $id5: ID, $id6: ID, $id7: ID, $id8: ID, $id9: ID, $id10: ID, $id11: ID) {
+# Up to 15 videos by id (the twitch API has no ids filter; root aliases are capped at 15). Unused slots repeat the first id.
+query ContinueWatching_Query($id0: ID, $id1: ID, $id2: ID, $id3: ID, $id4: ID, $id5: ID, $id6: ID, $id7: ID, $id8: ID, $id9: ID, $id10: ID, $id11: ID, $id12: ID, $id13: ID, $id14: ID) {
     v0: video(id: $id0) {
         ...ContinueWatchingVideo
     }
@@ -36,6 +36,15 @@ query ContinueWatching_Query($id0: ID, $id1: ID, $id2: ID, $id3: ID, $id4: ID, $
     v11: video(id: $id11) {
         ...ContinueWatchingVideo
     }
+    v12: video(id: $id12) {
+        ...ContinueWatchingVideo
+    }
+    v13: video(id: $id13) {
+        ...ContinueWatchingVideo
+    }
+    v14: video(id: $id14) {
+        ...ContinueWatchingVideo
+    }
 }
 
 fragment ContinueWatchingVideo on Video {
@@ -45,6 +54,12 @@ fragment ContinueWatchingVideo on Video {
     viewCount
     createdAt
     lengthSeconds
+    self {
+        viewingHistory {
+            position
+            updatedAt
+        }
+    }
     previewThumbnailURL
     owner {
         id

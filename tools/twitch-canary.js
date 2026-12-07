@@ -198,11 +198,11 @@ const checks = [
     }],
     ['ContinueWatching_Query', async () => {
         if (!ctx.vodId) throw new Skip('no VOD id found on the channel pages');
-        // 12 id slots; the app repeats the first id in the unused ones.
-        const variables = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`id${i}`, ctx.vodId]));
+        // 15 id slots; the app repeats the first id in the unused ones.
+        const variables = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`id${i}`, ctx.vodId]));
         const rsp = await gql(readGql('ContinueWatching_Query.gql'), variables);
         need(rsp, 'data.v0.owner.login');
-        need(rsp, 'data.v11.lengthSeconds');
+        need(rsp, 'data.v14.lengthSeconds');
         return ctx.vodId;
     }],
     ['playback: live (GetTwitchContent)', async () => {

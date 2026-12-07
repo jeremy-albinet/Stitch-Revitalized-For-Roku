@@ -26,6 +26,9 @@
         <field id="relativePublishDate" type="string" />
         <field id="createdAt" type="string" />
         <field id="QualityId" type="string" />
+        <!-- Twitch viewing history of a VOD (Continue Watching): resume position in seconds, epoch seconds it was saved -->
+        <field id="resumePosition" type="int" value="0" />
+        <field id="resumeAt" type="int" value="0" />
         <!-- Streaming metadata fields -->
         <field id="StreamUrls" type="array" />
         <field id="StreamQualities" type="array" />

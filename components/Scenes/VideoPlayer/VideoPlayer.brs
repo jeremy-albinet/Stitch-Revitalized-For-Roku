@@ -329,6 +329,14 @@ sub playContent(isRecovery = false as boolean)
             if m.video.videoBookmarks.DoesExist(m.video.video_id)
                 resumeSeconds = Val(m.video.videoBookmarks[m.video.video_id])
             end if
+            ' A position Twitch saved after the local one (e.g. watched on the web) wins; Home's Continue Watching passes it.
+            requested = m.top.contentRequested
+            if not isRecovery and requested.resumePosition > 0
+                localAt = invalid
+                rawTimes = get_user_setting("VideoBookmarkTimes", "")
+                if rawTimes <> "" then localAt = ParseJSON(rawTimes)?[m.video.video_id]
+                if localAt = invalid or requested.resumeAt > localAt then resumeSeconds = requested.resumePosition
+            end if
             if isRecovery and m.lastVodId = m.video.video_id and m.lastVodPosition > resumeSeconds
                 resumeSeconds = m.lastVodPosition
             end if

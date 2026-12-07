@@ -39,7 +39,7 @@ function getFollowingPageQuery() as object
     if rsp <> invalid
         ' Second request, only when logged in: a failure just leaves the Continue Watching row out.
         continueWatching = []
-        if get_setting("active_user", "$default$") <> "$default$" then continueWatching = api.twitch.home.getContinueWatching()
+        if get_setting("active_user", "$default$") <> "$default$" then continueWatching = api.twitch.home.getContinueWatching(rsp)
         m.top.response = {
             shelves: api.twitch.home.extractShelves(rsp),
             liveFollows: api.twitch.home.extractLiveFollows(rsp),
@@ -173,23 +173,47 @@ namespace api.twitch.home
         return results
     end function
 
-    ' Unfinished VODs from the local bookmarks (VideoBookmarks: id -> seconds, VideoBookmarkTimes: id -> last
-    ' saved epoch), most recently watched first. Twitch's own viewing history stays empty for third-party
-    ' clients, so the bookmarks are the only source. Skips VODs that are 95% watched or more.
-    function getContinueWatching() as object
+    ' Unfinished VODs, most recently viewed first (Twitch viewingHistory.updatedAt). Candidates: the last 3 VODs of
+    ' every followed channel (piggybacked on the Following query, with Twitch's position) plus the VODs watched in
+    ' the app (VideoBookmarkTimes ids, local position). One aliased query fetches tile metadata and refreshes the
+    ' history for the top 15. Skips VODs that are 95% watched or more.
+    function getContinueWatching(followingRsp as object) as object
         positions = parseJsonAA(get_user_setting("VideoBookmarks", ""))
         times = parseJsonAA(get_user_setting("VideoBookmarkTimes", ""))
-        entries = []
+        candidates = {}
+        try
+            followEdges = followingRsp?.data?.user?.follows?.edges
+            if followEdges = invalid then followEdges = []
+            for each edge in followEdges
+                videoEdges = edge?.node?.videos?.edges
+                if videoEdges = invalid then continue for
+                for each videoEdge in videoEdges
+                    video = videoEdge?.node
+                    entry = api.twitch.home.historyEntry(video?.id, video?.self?.viewingHistory, video?.lengthSeconds)
+                    if entry <> invalid then candidates[video.id] = entry
+                end for
+            end for
+        catch e
+            ? "[TwitchApiTask] getContinueWatching: failed to parse follows videos: "; e
+        end try
         for each id in times
-            if positions.DoesExist(id) and Val(positions[id]) > 0 then entries.push({ id: id, at: times[id] })
+            if not candidates.DoesExist(id) and positions.DoesExist(id) and Val(positions[id]) > 0
+                candidates[id] = { id: id, at: times[id], position: Val(positions[id]), length: 0, fromTwitch: false }
+            end if
+        end for
+        entries = []
+        for each id in candidates
+            entry = candidates[id]
+            if entry.length > 0 and entry.position >= entry.length * 0.95 then continue for
+            entries.push(entry)
         end for
         entries.sortBy("at", "r")
-        ' The query has 12 id slots: unused slots repeat the first id and are ignored below.
+        ' The query has 15 id slots: unused slots repeat the first id and are ignored below.
         count = entries.count()
         if count = 0 then return []
-        if count > 12 then count = 12
+        if count > 15 then count = 15
         variables = {}
-        for i = 0 to 11
+        for i = 0 to 14
             variables["id" + i.toStr()] = entries[i < count ? i : 0].id
         end for
         rsp = TwitchGraphQLRequest({
@@ -197,14 +221,17 @@ namespace api.twitch.home
             variables: variables
         })
         if rsp = invalid then return []
-        results = []
+        ranked = []
         for i = 0 to count - 1
             try
                 node = rsp?.data?["v" + i.toStr()]
                 if node = invalid or node.owner = invalid then continue for
-                position = Val(positions[node.id])
+                entry = entries[i]
+                ' Twitch's own history wins over the local bookmark.
+                fresh = api.twitch.home.historyEntry(node.id, node.self?.viewingHistory, node.lengthSeconds)
+                if fresh <> invalid then entry = fresh
                 length = node.lengthSeconds ?? 0
-                if length > 0 and position >= length * 0.95 then continue for
+                if length > 0 and entry.position >= length * 0.95 then continue for
                 item = {
                     contentId: node.id,
                     contentType: ContentType.VOD,
@@ -216,6 +243,10 @@ namespace api.twitch.home
                     streamerId: node.owner.id,
                     streamerProfileImageUrl: node.owner.profileImageURL
                 }
+                if entry.fromTwitch
+                    item.resumePosition = entry.position
+                    item.resumeAt = entry.at
+                end if
                 thumb = node.previewThumbnailURL
                 if thumb <> invalid and Len(thumb) > 20 then item.previewImageURL = Left(thumb, Len(thumb) - 20) + "320x180." + Right(thumb, 3)
                 if node.game <> invalid
@@ -224,12 +255,28 @@ namespace api.twitch.home
                     item.gameName = node.game.name
                     if node.game.boxArtURL <> invalid and Len(node.game.boxArtURL) > 20 then item.gameBoxArtUrl = Left(node.game.boxArtURL, Len(node.game.boxArtURL) - 20) + "188x250.jpg"
                 end if
-                results.push(item)
+                ranked.push({ at: entry.at, item: item })
             catch e
                 ? "[TwitchApiTask] getContinueWatching: failed to parse item: "; e
             end try
         end for
+        ranked.sortBy("at", "r")
+        results = []
+        for each r in ranked
+            results.push(r.item)
+            if results.count() = 12 then exit for
+        end for
         return results
+    end function
+
+    ' A watched VOD as {id, at (epoch seconds), position, length}, or invalid when Twitch has no history for it
+    ' (unwatched VODs come back as an object with null position/updatedAt).
+    function historyEntry(id as dynamic, history as dynamic, length as dynamic) as dynamic
+        if id = invalid or history = invalid or history.position = invalid or history.updatedAt = invalid then return invalid
+        if history.position <= 0 then return invalid
+        stamp = CreateObject("roDateTime")
+        stamp.FromISO8601String(history.updatedAt)
+        return { id: id, at: stamp.AsSeconds(), position: history.position, length: length ?? 0, fromTwitch: true }
     end function
 
     function parseJsonAA(raw as dynamic) as object
