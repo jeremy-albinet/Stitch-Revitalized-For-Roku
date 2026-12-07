@@ -7,6 +7,8 @@
         <field id="contentSelected" type="node" alwaysNotify="true" />
         <!-- Emitted when the last channel was removed, so heroScene can take focus back -->
         <field id="becameEmpty" type="bool" alwaysNotify="true" />
+        <!-- Set true after the active account changed, to reload that account's list -->
+        <field id="reload" type="bool" alwaysNotify="true" onChange="buildItems" />
     </interface>
 
     <script type="text/brightscript" uri="pkg:/source/utils/recentlyWatched.brs" />
