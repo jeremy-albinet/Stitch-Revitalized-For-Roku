@@ -30,20 +30,38 @@ function isTopScene() as boolean
 end function
 
 sub onRefreshTimer()
-    refreshFollowing(0)
+    ' Logged out there is nothing live to keep fresh: only reload when the user comes back to the screen
+    if isLoggedIn() then refreshFollowing(0)
 end sub
 
-' Silent reload; skipped for anonymous users, hidden screen, in-flight load or a load newer than minAge seconds.
+' Silent reload; skipped for a hidden screen, in-flight load or a load newer than minAge seconds.
 sub refreshFollowing(minAge as integer)
-    if m.loading or not isLoggedIn() or not isTopScene() then return
+    if m.loading or not isTopScene() then return
     if CreateObject("roDateTime").AsSeconds() - m.lastLoad < minAge then return
     m.loading = true
     m.GetContentTask = destroyTask(m.GetContentTask, "response")
     m.GetContentTask = createApiTask("getFollowingPageQuery", "decideRoute")
 end sub
 
+' Forced reload (after a follow change or a removal); also for logged-out users.
 sub onRefreshNow()
-    refreshFollowing(0)
+    m.loading = true
+    m.GetContentTask = destroyTask(m.GetContentTask, "response")
+    m.GetContentTask = createApiTask("getFollowingPageQuery", "decideRoute")
+end sub
+
+' Drop the removed VOD's tile at once (unless it is the last tile of its row), then reload.
+sub onRemovedVideo()
+    key = "vod:" + m.top.removedVideoId
+    if m.rowlist.content <> invalid
+        for each row in m.rowlist.content.getChildren(-1, 0)
+            if row.getChildCount() < 2 then continue for
+            for each item in row.getChildren(-1, 0)
+                if focusKey(item) = key then row.removeChild(item)
+            end for
+        end for
+    end if
+    onRefreshNow()
 end sub
 
 sub decideRoute()
@@ -68,6 +86,7 @@ sub handleDefaultSections()
     rsp = m.GetcontentTask.response
     if rsp = invalid or rsp.shelves = invalid or rsp.shelves.count() = 0 then return
     contentCollection = createObject("RoSGNode", "ContentNode")
+    watchedRow = buildContinueWatchingRow(rsp.continueWatching)
     for each shelf in rsp.shelves
         ' Skip any GAME-tile shelf (e.g., "Categories we think you'll like").
         ' GAME tiles render with the wrong row height in the shared RowList,
@@ -83,6 +102,8 @@ sub handleDefaultSections()
             end for
             if row.getchildcount() > 0
                 contentCollection.appendChild(row)
+                ' Continue Watching goes below the first row
+                if watchedRow <> invalid and contentCollection.getChildCount() = 1 then contentCollection.appendChild(watchedRow)
             end if
         end if
     end for
@@ -126,17 +147,8 @@ sub handleRecommendedSections()
         ? "[Following] handleRecommendedSections: live follows parse error: "; e
     end try
     try
-        if rsp.continueWatching <> invalid and rsp.continueWatching.count() > 0
-            row = createObject("RoSGNode", "ContentNode")
-            row.title = tr("Continue Watching")
-            for i = 0 to rsp.continueWatching.count() - 1
-                if i = 15 then exit for
-                twitchContentNode = createObject("roSGNode", "TwitchContentNode")
-                setTwitchContentFields(twitchContentNode, rsp.continueWatching[i])
-                row.appendChild(twitchContentNode)
-            end for
-            contentCollection.appendChild(row)
-        end if
+        row = buildContinueWatchingRow(rsp.continueWatching)
+        if row <> invalid then contentCollection.appendChild(row)
     catch e
         ? "[Following] handleRecommendedSections: continue watching parse error: "; e
     end try
@@ -206,6 +218,19 @@ sub handleRecommendedSections()
         updateRowList(contentCollection)
     end if
 end sub
+
+function buildContinueWatchingRow(items as dynamic) as object
+    if items = invalid or items.count() = 0 then return invalid
+    row = createObject("RoSGNode", "ContentNode")
+    row.title = tr("Continue Watching")
+    for i = 0 to items.count() - 1
+        if i = 15 then exit for
+        twitchContentNode = createObject("roSGNode", "TwitchContentNode")
+        setTwitchContentFields(twitchContentNode, items[i])
+        row.appendChild(twitchContentNode)
+    end for
+    return row
+end function
 
 sub updateRowList(contentCollection)
     ? "updateRowList: "; TimeStamp()

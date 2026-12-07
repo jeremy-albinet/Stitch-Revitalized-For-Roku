@@ -37,9 +37,8 @@ function getFollowingPageQuery() as object
         }
     })
     if rsp <> invalid
-        ' Second request, only when logged in: a failure just leaves the Continue Watching row out.
-        continueWatching = []
-        if get_setting("active_user", "$default$") <> "$default$" then continueWatching = api.twitch.home.getContinueWatching(rsp)
+        ' Second request: a failure just leaves the Continue Watching row out. Logged out, it uses local data only.
+        continueWatching = api.twitch.home.getContinueWatching(rsp)
         m.top.response = {
             shelves: api.twitch.home.extractShelves(rsp),
             liveFollows: api.twitch.home.extractLiveFollows(rsp),

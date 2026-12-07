@@ -6,6 +6,8 @@
         <field id="anonymous" type="bool" value="false" />
         <!-- Set by heroScene after a follow or unfollow: reload the lists now -->
         <field id="refreshNow" type="bool" value="false" alwaysNotify="true" onChange="onRefreshNow" />
+        <!-- Set by heroScene after a Continue Watching removal: drop the tile, then reload -->
+        <field id="removedVideoId" type="string" alwaysNotify="true" onChange="onRemovedVideo" />
     </interface>
     <script type="text/brightscript" uri="Following.brs" />
     <script type="text/brightscript" uri="pkg:/source/utils/misc.brs" />

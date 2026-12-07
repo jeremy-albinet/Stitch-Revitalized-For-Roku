@@ -104,3 +104,30 @@ sub updateUserViewedVideo()
     end if
     m.top.control = TaskControl.STOP
 end sub
+
+' Removes a VOD from the Twitch Continue Watching history. Raw pass-through: the caller reads
+' data.deleteUserViewedVideo.{video, error}.
+function deleteUserViewedVideo() as object
+    rsp = TwitchGraphQLRequest({
+        operationName: "DeleteUserViewedVideo",
+        variables: {
+            input: {
+                "userID": get_user_setting("id"),
+                "videoID": m.top.request.params.id
+            }
+        },
+        extensions: {
+            persistedQuery: {
+                version: 1,
+                sha256Hash: "6dbfe5597006be01eff7ebef8909dd3981072bf37c70beb3ba973840349c6db2"
+            }
+        }
+    })
+    if rsp <> invalid
+        m.top.response = rsp
+    else
+        m.top.response = { "response": invalid }
+    end if
+    m.top.control = TaskControl.STOP
+    return invalid
+end function

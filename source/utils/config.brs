@@ -200,3 +200,15 @@ sub startBuiltinSplitter()
     demuxServer.control = "RUN"
     m.global.addFields({ demuxServer: demuxServer })
 end sub
+
+' Forget a VOD's local watch position and time (the Home "Continue Watching" row reads both).
+sub removeLocalBookmark(videoId as string)
+    for each key in ["VideoBookmarks", "VideoBookmarkTimes"]
+        raw = get_user_setting(key, "")
+        if raw = "" then continue for
+        map = ParseJSON(raw)
+        if type(map) <> "roAssociativeArray" or not map.DoesExist(videoId) then continue for
+        map.Delete(videoId)
+        set_user_setting(key, FormatJson(map))
+    end for
+end sub

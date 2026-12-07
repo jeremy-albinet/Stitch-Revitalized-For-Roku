@@ -24,8 +24,76 @@ function followTargetFromPage() as object
     if content = invalid or content.streamerLogin = "" then return invalid
     name = content.streamerDisplayName
     if name = "" then name = content.streamerLogin
-    return { login: content.streamerLogin, name: name }
+    target = { login: content.streamerLogin, name: name }
+    ' A VOD tile on Home is a Continue Watching entry
+    if kind = "Following" and content.contentType = "VOD" and content.contentId <> "" then target.vodId = content.contentId
+    return target
 end function
+
+' * on a Continue Watching tile: Remove, plus Follow or Unfollow when logged in.
+sub startContinueMenu(target as object)
+    if m.followTask <> invalid or m.followDialog <> invalid then return
+    m.followTarget = target
+    canFollow = isFollowAvailable() and LCase(target.login) <> LCase(get_user_setting("login", ""))
+    if canFollow
+        m.followTask = createApiTask("getFollowState", "onContinueFollowState", { params: { login: target.login } })
+    else
+        showContinueDialog(invalid)
+    end if
+end sub
+
+sub onContinueFollowState()
+    rsp = m.followTask.response
+    m.followTask = destroyTask(m.followTask, "response")
+    ' No follow button when the lookup failed; Remove still works
+    showContinueDialog(rsp)
+end sub
+
+sub showContinueDialog(followState as dynamic)
+    buttons = [tr("Remove from Continue Watching")]
+    actions = ["remove"]
+    if followState <> invalid
+        m.followTarget.id = followState.id
+        m.followTarget.following = followState.following
+        label = tr("Follow")
+        if followState.following then label = tr("Unfollow")
+        buttons.push(label + " " + m.followTarget.name)
+        actions.push("follow")
+    end if
+    buttons.push(tr("Cancel"))
+    actions.push("cancel")
+    showFollowDialog(m.followTarget.name, "", buttons)
+    m.continueActions = actions
+end sub
+
+sub onContinueAction(action as string)
+    if action = "follow"
+        runFollowAction()
+    else if action = "remove"
+        if isFollowAvailable()
+            m.followTask = createApiTask("deleteUserViewedVideo", "onContinueRemoved", { params: { id: m.followTarget.vodId } })
+        else
+            finishContinueRemove()
+        end if
+    end if
+end sub
+
+sub onContinueRemoved()
+    rsp = m.followTask.response
+    m.followTask = destroyTask(m.followTask, "response")
+    deleted = rsp?.data?.deleteUserViewedVideo
+    if deleted = invalid or deleted.error <> invalid or rsp.errors <> invalid
+        ? "[ContinueWatching] remove failed: "; FormatJson(rsp)
+        showFollowDialog(m.followTarget.name, tr("Could not remove the video. Try again later."), [tr("OK")])
+        return
+    end if
+    finishContinueRemove()
+end sub
+
+sub finishContinueRemove()
+    removeLocalBookmark(m.followTarget.vodId)
+    if m.activeNode <> invalid and m.activeNode.subtype() = "Following" then m.activeNode.removedVideoId = m.followTarget.vodId
+end sub
 
 sub onFollowRequested()
     request = m.recentBar.followRequested
@@ -64,11 +132,13 @@ sub showFollowDialog(title as string, message as string, buttons as object)
     dialog.observeField("buttonSelected", "onFollowDialogButton")
     dialog.observeField("wasClosed", "onFollowDialogClosed")
     m.followDialogIsQuestion = (buttons.Count() = 2)
+    m.continueActions = invalid
     m.followDialog = dialog
     m.top.dialog = dialog
 end sub
 
 sub closeFollowDialog()
+    m.continueActions = invalid
     if m.followDialog = invalid then return
     m.followDialog.unobserveField("buttonSelected")
     m.followDialog.unobserveField("wasClosed")
@@ -81,9 +151,18 @@ sub onFollowDialogButton()
     pressed = m.followDialog.buttonSelected
     isQuestion = m.followDialogIsQuestion
     closed = m.followDialog
+    actions = m.continueActions
     closeFollowDialog()
     restoreFollowFocus(closed)
+    if actions <> invalid
+        if pressed >= 0 and pressed < actions.Count() then onContinueAction(actions[pressed])
+        return
+    end if
     if not isQuestion or pressed <> 0 then return
+    runFollowAction()
+end sub
+
+sub runFollowAction()
     functionName = "followChannel"
     if m.followTarget.following then functionName = "unfollowChannel"
     m.followTask = createApiTask(functionName, "onFollowResult", { params: { id: m.followTarget.id } })
