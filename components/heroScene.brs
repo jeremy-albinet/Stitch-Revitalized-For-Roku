@@ -178,6 +178,7 @@ sub ValidateUserLogin()
         ? "User Token Seems Valid"
     else
         cleanUserData()
+        ensureAnonDeviceCode()
         m.menu.updateUserIcon = true
         ? "pause"
     end if
@@ -280,6 +281,22 @@ sub restoreFocusAfterDialog(closed as object)
     end if
 end sub
 
+' Login moves device_code out of $default$, so after a logout anonymous GQL requests have none
+' and every screen stays blank until a relaunch. Fetch a new one; only store it, the user is in Settings.
+sub ensureAnonDeviceCode()
+    if get_user_setting("device_code") <> invalid then return
+    m.anonDeviceCodeTask = destroyTask(m.anonDeviceCodeTask, "response")
+    m.anonDeviceCodeTask = createApiTask("getRendezvouzToken", "onAnonDeviceCode")
+end sub
+
+sub onAnonDeviceCode()
+    response = m.anonDeviceCodeTask.response
+    m.anonDeviceCodeTask = destroyTask(m.anonDeviceCodeTask, "response")
+    if response?.device_code <> invalid and get_setting("active_user", "$default$") = "$default$"
+        set_user_setting("device_code", response.device_code)
+    end if
+end sub
+
 sub handleDeviceCode()
     if m.getDeviceCodeTask <> invalid
         response = m.getDeviceCodeTask.response
@@ -365,6 +382,7 @@ sub onLoginFinished()
 end sub
 
 sub onLogoutFinished()
+    ensureAnonDeviceCode()
     m.menu.updateUserIcon = true
     teardownAllScenes()
     ' Rebuild Settings so the logout option disappears
@@ -590,4 +608,5 @@ sub onDestroy()
     end for
     m.validateOauthToken = destroyTask(m.validateOauthToken, "response")
     m.getDeviceCodeTask = destroyTask(m.getDeviceCodeTask, "response")
+    m.anonDeviceCodeTask = destroyTask(m.anonDeviceCodeTask, "response")
 end sub
