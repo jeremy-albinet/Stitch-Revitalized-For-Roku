@@ -53,7 +53,7 @@ function getGameDirectoryQuery()
         ? "[TwitchApiTask] getGameDirectoryQuery skipped "; skippedEdges; " malformed edge(s)"
     end if
     nextCursor = ""
-    if validEdges.count() > 0 then nextCursor = validEdges.peek()?.cursor ?? ""
+    if edges.count() > 0 then nextCursor = edges.peek()?.cursor ?? ""
     hasNextPage = (rsp?.data?.game?.streams?.pageInfo?.hasNextPage ?? false) and nextCursor <> ""
     m.top.response = {
         edges: validEdges,
