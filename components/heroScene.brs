@@ -509,6 +509,8 @@ end sub
 ' Same LoginPage the top-bar button opens; Back returns to Settings via footprints.
 sub onAddProfile()
     if m.activeNode = invalid then return
+    ' buildNode puts LoginPage under Settings, so hide Settings until Back restores it.
+    m.activeNode.visible = false
     m.footprints.push(m.activeNode)
     m.activeNode = invalid
     m.activeNode = buildNode("LoginPage")
@@ -645,6 +647,7 @@ sub onBackPressed()
             m.top.removeChild(m.activeNode)
         end if
         m.activeNode = m.footprints.pop()
+        m.activeNode.visible = true
         ' Restore focus to previously focused child if available
         if m.activeNode.lastFocus <> invalid
             m.activeNode.lastFocus.setFocus(true)
