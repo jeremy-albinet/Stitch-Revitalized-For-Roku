@@ -29,6 +29,8 @@ function getRowConfig(contentType, hasRowLabel as boolean, tallRows = false as b
         else
             rowHeight = 305
         end if
+        ' Following stacks a labelled row right below: leave room for the title and viewer count.
+        if tallRows then rowHeight += 40
         return { itemSize: [188, 250], rowHeight: rowHeight }
     end if
 
