@@ -50,7 +50,7 @@ sub onRefreshNow()
     m.GetContentTask = createApiTask("getFollowingPageQuery", "decideRoute")
 end sub
 
-' Drop the removed VOD's tile at once (unless it is the last tile of its row), then reload.
+' Drop the removed VOD's tile at once (unless it is the last tile of its row: the reload drops the row), then reload.
 sub onRemovedVideo()
     key = "vod:" + m.top.removedVideoId
     if m.rowlist.content <> invalid
@@ -84,9 +84,10 @@ end sub
 
 sub handleDefaultSections()
     rsp = m.GetcontentTask.response
-    if rsp = invalid or rsp.shelves = invalid or rsp.shelves.count() = 0 then return
+    if rsp = invalid or rsp.shelves = invalid then return
     contentCollection = createObject("RoSGNode", "ContentNode")
     watchedRow = buildContinueWatchingRow(rsp.continueWatching)
+    watchedAdded = false
     for each shelf in rsp.shelves
         ' Skip any GAME-tile shelf (e.g., "Categories we think you'll like").
         ' GAME tiles render with the wrong row height in the shared RowList,
@@ -103,10 +104,15 @@ sub handleDefaultSections()
             if row.getchildcount() > 0
                 contentCollection.appendChild(row)
                 ' Continue Watching goes below the first row
-                if watchedRow <> invalid and contentCollection.getChildCount() = 1 then contentCollection.appendChild(watchedRow)
+                if watchedRow <> invalid and not watchedAdded
+                    contentCollection.appendChild(watchedRow)
+                    watchedAdded = true
+                end if
             end if
         end if
     end for
+    ' No renderable shelf: Continue Watching stands alone
+    if watchedRow <> invalid and not watchedAdded then contentCollection.appendChild(watchedRow)
     updateRowList(contentCollection)
 end sub
 
@@ -214,9 +220,7 @@ sub handleRecommendedSections()
     catch e
         ? "[Following] handleRecommendedSections: offline follows parse error: "; e
     end try
-    if contentCollection.getChildCount() > 0
-        updateRowList(contentCollection)
-    end if
+    updateRowList(contentCollection)
 end sub
 
 function buildContinueWatchingRow(items as dynamic) as object
@@ -234,6 +238,12 @@ end function
 
 sub updateRowList(contentCollection)
     ? "updateRowList: "; TimeStamp()
+    if contentCollection.getChildCount() = 0
+        ' Last row gone (e.g. the only Continue Watching tile was removed): empty list, focus to the menu bar
+        m.rowlist.content = contentCollection
+        if m.rowlist.isInFocusChain() then m.top.backPressed = true
+        return
+    end if
     rowItemSize = []
     showRowLabel = []
     rowHeights = []

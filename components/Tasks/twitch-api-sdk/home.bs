@@ -218,7 +218,7 @@ namespace api.twitch.home
         rsp = TwitchGraphQLRequest({
             query: ReadAsciiFile("pkg:/source/graphql/ContinueWatching_Query.gql"),
             variables: variables
-        })
+        }, 3000)
         if rsp = invalid then return []
         ranked = []
         for i = 0 to count - 1
