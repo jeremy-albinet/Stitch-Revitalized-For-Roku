@@ -8,6 +8,7 @@ sub init()
     m.cursor = ""
     m.hasMore = false
     m.loadingMore = false
+    m.seenLogins = {}
 end sub
 
 sub updatePage()
@@ -27,6 +28,12 @@ function buildContentNodeFromShelves(streams, partialRow = invalid)
     for i = 0 to (streams.count() - 1) step 1
         stream = streams[i]
         if stream = invalid or stream.node = invalid or stream.node.broadcaster = invalid then continue for
+        ' Live order shifts between page requests, so a stream can come back on the next page.
+        login = stream.node.broadcaster.login
+        if login <> invalid
+            if m.seenLogins.doesExist(login) then continue for
+            m.seenLogins[login] = true
+        end if
         row.title = ""
         rowItem = createObject("RoSGNode", "TwitchContentNode")
         rowItem.contentId = stream.node.Id
@@ -83,6 +90,7 @@ end sub
 sub handleRecommendedSections()
     rsp = m.GetContentTask.response
     if rsp = invalid then return
+    m.seenLogins = {}
     contentCollection = buildContentNodeFromShelves(rsp.edges)
     updateRowList(contentCollection)
     saveCursor(rsp)
@@ -97,7 +105,7 @@ end sub
 sub onItemFocused()
     if not m.hasMore or m.loadingMore or m.rowlist.content = invalid then return
     focused = m.rowlist.rowItemFocused
-    if focused = invalid then return
+    if focused = invalid or focused.count() < 2 then return
     rows = m.rowlist.content.getChildCount()
     if rows >= 25 then return ' row cap: keeps node count bounded on 512 MB sticks
     if rows - focused[0] > 3 then return
@@ -125,9 +133,13 @@ sub onMoreResponse()
     if count = 0 then return
     config = getRowConfig("LIVE", false)
     if config = invalid then return
-    sizes = m.rowlist.rowItemSize
-    heights = m.rowlist.rowHeights
-    labels = m.rowlist.showRowLabel
+    ' Arrays read back from RowList fields are not resizable on Roku OS 16: copy before pushing.
+    sizes = []
+    sizes.append(m.rowlist.rowItemSize)
+    heights = []
+    heights.append(m.rowlist.rowHeights)
+    labels = []
+    labels.append(m.rowlist.showRowLabel)
     for i = 1 to count
         sizes.push(config.itemSize)
         heights.push(config.rowHeight)
