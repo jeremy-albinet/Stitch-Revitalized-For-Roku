@@ -64,9 +64,8 @@ sub loadDynamicQr(userCode as string)
     ' query parameter — that is Twitch's own naming, not the long OAuth
     ' device_code credential. Do not "fix" this to pass rsp.device_code; the
     ' opaque device_code is not what the activation page expects.
-    urlTransfer = CreateObject("roUrlTransfer")
-    if urlTransfer = invalid then return
-    encodedUrl = urlTransfer.Escape("https://twitch.tv/activate?device-code=" + userCode)
+    ' roUrlTransfer cannot be created on the render thread; the code is letters only, so encode by hand.
+    encodedUrl = "https%3A%2F%2Ftwitch.tv%2Factivate%3Fdevice-code%3D" + userCode
     dynamicUri = "https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=" + encodedUrl
     m.qrCode.observeField("loadStatus", "onQrLoadStatus")
     m.qrCode.uri = dynamicUri
