@@ -11,7 +11,8 @@ end sub
 sub handleOauthToken()
     ? "[LoginPage] - handleOauthToken"
     rsp = m.oauthtask.response
-    if rsp = invalid then return
+    ' A cancelled login page is already out of the tree; its late responses must not touch the registry.
+    if rsp = invalid or m.top.getParent() = invalid then return
     set_user_setting("access_token", rsp.access_token)
     set_user_setting("device_code", get_user_setting("temp_device_code"))
     if get_user_setting("device_code") = get_user_setting("temp_device_code")
@@ -23,7 +24,7 @@ end sub
 sub handleUserLogin()
     ? "[LoginPage] - handleUserLogin()"
     rsp = m.UserLoginTask.response
-    if rsp = invalid then return
+    if rsp = invalid or m.top.getParent() = invalid then return
     currentUser = rsp.currentUser
     if currentUser <> invalid and currentUser.login <> invalid
         access_token = get_user_setting("access_token")

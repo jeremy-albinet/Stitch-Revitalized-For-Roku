@@ -37,10 +37,12 @@ sub init()
 
     m.configTree = GetConfigTree()
     isAnonymous = get_setting("active_user", "$default$") = "$default$"
+    hasProfiles = getProfiles().Count() > 0
     filteredTree = []
     for each item in m.configTree
         if isAnonymous
-            keep = item.action <> "logout" and item.action <> "switchProfile"
+            ' Switch Profile stays reachable while saved accounts exist, e.g. after logging out of one of two.
+            keep = item.action <> "logout" and (item.action <> "switchProfile" or hasProfiles)
         else
             keep = item.action <> "addProfile"
         end if

@@ -12,7 +12,7 @@ sub init()
     m.remoteConfigTask.observeField("result", "onRemoteConfig")
     m.remoteConfigTask.control = "run"
 
-    m.validateOauthToken = createApiTask("validateOauthToken", "ValidateUserLogin")
+    validateActiveUser(false)
     VersionJobs()
     m.top.backgroundUri = ""
     m.top.backgroundColor = m.global.constants.colors.hinted.grey1
@@ -155,6 +155,21 @@ function getAvailableMemoryKb() as dynamic
     return invalid
 end function
 
+' Login moves device_code out of $default$, so falling back to anonymous needs a new one for GQL requests.
+' Only stores it: the user is in Settings or the picker, and content loads once they leave.
+sub ensureAnonDeviceCode()
+    if get_user_setting("device_code") <> invalid or m.anonDeviceCodeTask <> invalid then return
+    m.anonDeviceCodeTask = createApiTask("getRendezvouzToken", "onAnonDeviceCode")
+end sub
+
+sub onAnonDeviceCode()
+    response = m.anonDeviceCodeTask.response
+    m.anonDeviceCodeTask = destroyTask(m.anonDeviceCodeTask, "response")
+    if response?.device_code <> invalid and get_setting("active_user", "$default$") = "$default$"
+        set_user_setting("device_code", response.device_code)
+    end if
+end sub
+
 sub cleanUserData()
     active_user = get_setting("active_user", "$default$")
     if active_user <> "$default$"
@@ -165,6 +180,7 @@ sub cleanUserData()
         NukeRegistry(active_user)
         set_setting("active_user", "$default$")
         ? "active User: "; get_setting("active_user", "$default$")
+        ensureAnonDeviceCode()
     else
         for each key in getRegistryKeys("$default$")
             ' Bookmarks are per device, not per account: keep them so anonymous replays resume.
@@ -175,7 +191,18 @@ sub cleanUserData()
     end if
 end sub
 
+' Validates the active account's token. A result for an account that is no longer active is dropped,
+' so a slow check for one profile can never clean up another.
+' fromPicker: an expired profile picked by the user sends them back to the picker instead of an empty home.
+sub validateActiveUser(fromPicker as boolean)
+    m.validateOauthToken = destroyTask(m.validateOauthToken, "response")
+    m.validatingFromPicker = fromPicker
+    m.validatingUser = get_setting("active_user", "$default$")
+    m.validateOauthToken = createApiTask("validateOauthToken", "ValidateUserLogin")
+end sub
+
 sub ValidateUserLogin()
+    if m.validatingUser <> get_setting("active_user", "$default$") then return
     if m.validateOauthToken?.response?.tokenValid <> invalid
         tokenValid = m.validateOauthToken.response.tokenValid
     else
@@ -187,7 +214,11 @@ sub ValidateUserLogin()
         cleanUserData()
         ensureAnonDeviceCode()
         m.menu.updateUserIcon = true
-        ? "pause"
+        if m.validatingFromPicker
+            onLogoutFinished()
+        else
+            refreshProfilePicker()
+        end if
     end if
 end sub
 
@@ -380,6 +411,8 @@ end sub
 
 sub onLoginFinished()
     m.addFromUser = invalid
+    ' Fresh credentials: an in-flight check of the old ones must not clean them up.
+    m.validateOauthToken = destroyTask(m.validateOauthToken, "response")
     saveProfile(get_setting("active_user", "$default$"))
     m.menu.updateUserIcon = true
     if get_user_setting("device_code") = invalid
@@ -416,6 +449,18 @@ sub showProfilePicker(atStartup as boolean)
     m.picker.setFocus(true)
 end sub
 
+' Rebuilds an open picker so it no longer lists a profile that was just cleaned up.
+sub refreshProfilePicker()
+    if m.picker = invalid then return
+    ' The picker's Remove dialog belongs to the old picker; close it with it.
+    if m.top.dialog <> invalid then m.top.dialog.close = true
+    atStartup = m.pickerAtStartup
+    pickerUser = m.pickerUser
+    closeProfilePicker()
+    showProfilePicker(atStartup)
+    m.pickerUser = pickerUser
+end sub
+
 sub closeProfilePicker()
     if m.picker = invalid then return
     m.picker.unobserveField("profileSelected")
@@ -427,8 +472,15 @@ end sub
 
 sub onProfileSelected()
     set_setting("active_user", m.picker.profileSelected)
+    if get_setting("active_user", "$default$") <> "$default$" and get_user_setting("access_token") = invalid
+        ' Credentials are gone (e.g. cleaned up as expired): drop the profile and keep the picker open.
+        cleanUserData()
+        refreshProfilePicker()
+        return
+    end if
     closeProfilePicker()
     onLoginFinished()
+    if get_setting("active_user", "$default$") <> "$default$" then validateActiveUser(true)
     showChangelogDialog()
 end sub
 
@@ -593,6 +645,10 @@ end sub
 
 sub onBackPressed()
     if m.activeNode.backPressed = invalid or not m.activeNode.backPressed then return
+    if m.activeNode.id = "LoginPage" and get_setting("active_user", "$default$") = "$default$"
+        ' A cancelled login may have stored its token in $default$ already; anonymous never has one.
+        unset_user_setting("access_token")
+    end if
     if m.addFromUser <> invalid and m.activeNode.id = "LoginPage"
         onCancelAddAccount()
         return
