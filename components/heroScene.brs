@@ -644,11 +644,15 @@ sub onBackPressed()
         return
     end if
     if m.footprints.Count() > 0
+        leftPlayer = false
         if m.activeNode <> invalid
+            leftPlayer = (m.activeNode.id = "VideoPlayer")
             m.top.removeChild(m.activeNode)
         end if
         m.activeNode = m.footprints.pop()
         m.activeNode.visible = true
+        ' Back from playback: the watch position changed, so reload Home regardless of its 30 s guard
+        if leftPlayer and m.activeNode.subtype() = "Following" then m.activeNode.refreshNow = true
         ' Restore focus to previously focused child if available
         if m.activeNode.lastFocus <> invalid
             m.activeNode.lastFocus.setFocus(true)

@@ -202,13 +202,15 @@ sub startBuiltinSplitter()
 end sub
 
 ' Forget a VOD's local watch position and time (the Home "Continue Watching" row reads both).
-sub removeLocalBookmark(videoId as string)
+sub removeLocalBookmark(videoId as string, section = invalid)
+    if section = invalid then section = get_setting("active_user")
+    if section = invalid then return
     for each key in ["VideoBookmarks", "VideoBookmarkTimes"]
-        raw = get_user_setting(key, "")
-        if raw = "" then continue for
+        raw = registry_read(key, section)
+        if raw = invalid or raw = "" then continue for
         map = ParseJSON(raw)
         if type(map) <> "roAssociativeArray" or not map.DoesExist(videoId) then continue for
         map.Delete(videoId)
-        set_user_setting(key, FormatJson(map))
+        registry_write(key, FormatJson(map), section)
     end for
 end sub

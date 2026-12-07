@@ -34,6 +34,7 @@ end function
 sub startContinueMenu(target as object)
     if m.followTask <> invalid or m.followDialog <> invalid then return
     m.followTarget = target
+    m.followTarget.user = get_setting("active_user")
     canFollow = isFollowAvailable() and LCase(target.login) <> LCase(get_user_setting("login", ""))
     if canFollow
         m.followTask = createApiTask("getFollowState", "onContinueFollowState", { params: { login: target.login } })
@@ -84,14 +85,22 @@ sub onContinueRemoved()
     deleted = rsp?.data?.deleteUserViewedVideo
     if deleted = invalid or deleted.error <> invalid or rsp.errors <> invalid
         ? "[ContinueWatching] remove failed: "; FormatJson(rsp)
+        if not isFollowProfileCurrent() then return
         showFollowDialog(m.followTarget.name, tr("Could not remove the video. Try again later."), [tr("OK")])
         return
     end if
     finishContinueRemove()
 end sub
 
+' The profile that started the request still being the active one.
+function isFollowProfileCurrent() as boolean
+    return m.followTarget.user = get_setting("active_user")
+end function
+
 sub finishContinueRemove()
-    removeLocalBookmark(m.followTarget.vodId)
+    ' Write to the profile that started the removal, even if the user switched meanwhile
+    removeLocalBookmark(m.followTarget.vodId, m.followTarget.user)
+    if not isFollowProfileCurrent() then return
     if m.activeNode <> invalid and m.activeNode.subtype() = "Following" then m.activeNode.removedVideoId = m.followTarget.vodId
 end sub
 
@@ -104,7 +113,7 @@ sub startFollowFlow(login as string, name as string)
     if not isFollowAvailable() or m.followTask <> invalid or m.followDialog <> invalid then return
     ' Following yourself is rejected by Twitch; skip it quietly.
     if LCase(login) = LCase(get_user_setting("login", "")) then return
-    m.followTarget = { login: login, name: name }
+    m.followTarget = { login: login, name: name, user: get_setting("active_user") }
     m.followTask = createApiTask("getFollowState", "onFollowState", { params: { login: login } })
 end sub
 
@@ -189,6 +198,7 @@ sub onFollowResult()
     result = rsp?.data?.followUser
     if m.followTarget.following then result = rsp?.data?.unfollowUser
     name = m.followTarget.name
+    if not isFollowProfileCurrent() then return
     if result = invalid or rsp.errors <> invalid
         ? "[Follow] failed: "; FormatJson(rsp)
         showFollowDialog(name, tr("Could not update follow. Nothing changed."), [tr("OK")])
@@ -199,7 +209,10 @@ sub onFollowResult()
     else
         showFollowDialog(name, tr("Now following"), [tr("OK")])
     end if
-    ' Following is the only page that lists the result
+    ' Home lists the result: reload it, also when it sits in the back stack under a ChannelPage
+    for each node in m.footprints
+        if node.subtype() = "Following" then node.refreshNow = true
+    end for
     if m.activeNode <> invalid and m.activeNode.subtype() = "Following" then m.activeNode.refreshNow = true
 end sub
 
