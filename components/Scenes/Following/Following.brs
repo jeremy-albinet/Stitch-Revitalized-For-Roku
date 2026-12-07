@@ -213,6 +213,13 @@ sub updateRowList(contentCollection)
     ? "updateRowList Done: "; TimeStamp()
 end sub
 
+' Identity of a tile across reloads: the streamer login, or the game id for category tiles.
+function focusKey(item as object) as string
+    if item.streamerLogin <> invalid and item.streamerLogin <> "" then return item.streamerLogin
+    if item.contentType = "GAME" and item.contentId <> invalid and item.contentId <> "" then return "game:" + item.contentId
+    return ""
+end function
+
 ' On a reload, where the focused channel lands in newContent (same login), else the old row/index clamped.
 ' Returns invalid on the first load.
 function findFocusedChannel(newContent as object) as dynamic
@@ -227,11 +234,11 @@ function findFocusedChannel(newContent as object) as dynamic
         for each row in newContent.getChildren(-1, 0)
             logins = []
             for each item in row.getChildren(-1, 0)
-                logins.push(item.streamerLogin)
+                logins.push(focusKey(item))
             end for
             rows.push(logins)
         end for
-        found = findLoginPosition(rows, oldItem.streamerLogin)
+        found = findLoginPosition(rows, focusKey(oldItem))
         if found <> invalid then return found
     end if
     r = focused[0]
