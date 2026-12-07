@@ -678,10 +678,15 @@ function onKeyEvent(key, press) as boolean
     end if
 
     if key = "options"
-        target = invalid
-        if isFollowAvailable() then target = followTargetFromPage()
+        target = followTargetFromPage()
         if target = invalid then return false
-        startFollowFlow(target.login, target.name)
+        if target.vodId <> invalid
+            startContinueMenu(target)
+        else if isFollowAvailable()
+            startFollowFlow(target.login, target.name)
+        else
+            return false
+        end if
         return true
     end if
 
