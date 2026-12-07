@@ -5,7 +5,7 @@
     <interface>
         <!-- Field to issue a request to the handler -->
         <field id="request" type="assocarray" />
-        <field id="response" type="assocarray" />
+        <field id="response" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/source/enums/TaskControl.bs" />
     <script type="text/brightscript" uri="pkg:/source/enums/ContentType.bs" />

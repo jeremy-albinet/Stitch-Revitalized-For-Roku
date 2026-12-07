@@ -98,7 +98,9 @@ sub onItemFocused()
     if not m.hasMore or m.loadingMore or m.rowlist.content = invalid then return
     focused = m.rowlist.rowItemFocused
     if focused = invalid then return
-    if m.rowlist.content.getChildCount() - focused[0] > 3 then return
+    rows = m.rowlist.content.getChildCount()
+    if rows >= 25 then return ' row cap: keeps node count bounded on 512 MB sticks
+    if rows - focused[0] > 3 then return
     m.loadingMore = true
     m.moreTask = destroyTask(m.moreTask, "response")
     m.moreTask = createApiTask("getGameDirectoryQuery", "onMoreResponse", {
@@ -111,7 +113,7 @@ end sub
 sub onMoreResponse()
     m.loadingMore = false
     rsp = m.moreTask.response
-    if rsp = invalid then return
+    if rsp = invalid or rsp.edges = invalid then return
     content = m.rowlist.content
     if content = invalid then return
     partialRow = invalid
