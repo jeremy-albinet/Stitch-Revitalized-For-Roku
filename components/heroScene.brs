@@ -508,7 +508,8 @@ end sub
 
 ' Same LoginPage the top-bar button opens; Back returns to Settings via footprints.
 sub onAddProfile()
-    if m.activeNode = invalid then return
+    ' Settings fires addProfile twice for one OK press (key handler + itemSelected); open one login page.
+    if m.activeNode = invalid or m.activeNode.id = "LoginPage" then return
     ' buildNode puts LoginPage under Settings, so hide Settings until Back restores it.
     m.activeNode.visible = false
     m.footprints.push(m.activeNode)
