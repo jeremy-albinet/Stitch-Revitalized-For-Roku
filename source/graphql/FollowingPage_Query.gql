@@ -27,6 +27,20 @@ query FollowingPage_Query(
                                 id
                                 __typename
                             }
+                            videos(first: 3, sort: TIME, type: ARCHIVE) {
+                                edges {
+                                    node {
+                                        id
+                                        lengthSeconds
+                                        self {
+                                            viewingHistory {
+                                                position
+                                                updatedAt
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

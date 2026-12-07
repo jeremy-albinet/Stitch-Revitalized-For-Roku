@@ -309,6 +309,12 @@ end function
 
 
 sub setTwitchContentFields(twitchContentNode, fields)
+    if fields.resumePosition <> invalid
+        twitchContentNode.resumePosition = fields.resumePosition
+    end if
+    if fields.resumeAt <> invalid
+        twitchContentNode.resumeAt = fields.resumeAt
+    end if
     if fields.contentId <> invalid
         twitchContentNode.contentId = fields.contentId
     end if
