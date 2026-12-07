@@ -122,6 +122,25 @@ sub handleRecommendedSections()
         ? "[Following] handleRecommendedSections: live follows parse error: "; e
     end try
     try
+        if rsp.followedGames <> invalid and rsp.followedGames.count() > 0
+            row = createObject("RoSGNode", "ContentNode")
+            row.title = tr("followedCategories")
+            itemsPerRow = 8
+            for i = 0 to (rsp.followedGames.count() - 1) step 1
+                if row.getChildCount() = itemsPerRow
+                    contentCollection.appendChild(row)
+                    row = createObject("RoSGNode", "ContentNode")
+                end if
+                twitchContentNode = createObject("roSGNode", "TwitchContentNode")
+                setTwitchContentFields(twitchContentNode, rsp.followedGames[i])
+                row.appendChild(twitchContentNode)
+            end for
+            contentCollection.appendChild(row)
+        end if
+    catch e
+        ? "[Following] handleRecommendedSections: followed games parse error: "; e
+    end try
+    try
         ? "LiveStreamSection Complete: "; TimeStamp()
         if rsp <> invalid and rsp.offlineFollows <> invalid and rsp.offlineFollows.count() > 0
             row = createObject("RoSGNode", "ContentNode")

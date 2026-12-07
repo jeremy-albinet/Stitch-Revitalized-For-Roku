@@ -40,7 +40,8 @@ function getFollowingPageQuery() as object
         m.top.response = {
             shelves: api.twitch.home.extractShelves(rsp),
             liveFollows: api.twitch.home.extractLiveFollows(rsp),
-            offlineFollows: api.twitch.home.extractOfflineFollows(rsp)
+            offlineFollows: api.twitch.home.extractOfflineFollows(rsp),
+            followedGames: api.twitch.home.extractFollowedGames(rsp)
         }
     else
         m.top.response = invalid
@@ -190,6 +191,34 @@ namespace api.twitch.home
             catch e
                 ? "[TwitchApiTask] extractOfflineFollows: failed to parse offline follow item: "; e
                 captureException(e, "TwitchApiTask/extractOfflineFollows")
+            end try
+        end for
+        return results
+    end function
+
+    function extractFollowedGames(rsp as object) as object
+        nodes = rsp?.data?.user?.followedGames?.nodes
+        if nodes = invalid then return []
+        results = []
+        for each node in nodes
+            try
+                if node = invalid then continue for
+                item = {
+                    contentId: node.id,
+                    contentType: ContentType.GAME,
+                    viewersCount: node.viewersCount,
+                    contentTitle: node.displayName,
+                    gameDisplayName: node.displayName,
+                    gameId: node.id,
+                    gameName: node.name
+                }
+                if node.boxArtURL <> invalid and node.boxArtURL <> ""
+                    item.gameBoxArtUrl = Left(node.boxArtURL, Len(node.boxArtURL) - 20) + "188x250.jpg"
+                end if
+                results.push(item)
+            catch e
+                ? "[TwitchApiTask] extractFollowedGames: failed to parse followed game: "; e
+                captureException(e, "TwitchApiTask/extractFollowedGames")
             end try
         end for
         return results

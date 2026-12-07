@@ -121,6 +121,11 @@
             <context>Title above a list of followed streamers currently live</context>
         </message>
         <message>
+            <source>followedCategories</source>
+            <translation>Followed Categories</translation>
+            <context>Title above a list of followed categories</context>
+        </message>
+        <message>
             <source>followedOfflineUsers</source>
             <translation>Offline Channels</translation>
             <context>Title above a list of followed streamers not currently live</context>
