@@ -1,0 +1,43 @@
+name: RCE smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RCE_TOKEN: ${{ secrets.RCE_TOKEN }}
+      RCE_DEV_PASSWORD: ${{ secrets.RCE_DEV_PASSWORD }}
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version: '23.x'
+        cache: 'npm'
+
+    - run: npm ci
+
+    - run: npm run package
+
+    - name: Smoke test on Roku Cloud Emulator
+      run: node tools/rce-smoke.js out/Stitch-Revitalized-For-Roku.zip --out rce-out
+
+    - name: Upload console log and screenshot
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: rce-smoke
+        path: rce-out/
+        if-no-files-found: ignore
+
+    # RCE bills while a device is powered on: stop it even if the run was cancelled or timed out.
+    - name: Stop any device this run left running
+      if: always()
+      run: node tools/rce-smoke.js --stop-all
