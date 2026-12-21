@@ -546,8 +546,8 @@ end sub
 
 sub executeTimeTravelAction()
     if m.timeTravelFocusedField >= 0 and m.timeTravelFocusedField <= 5
-        ' Move to buttons
-        focusTimeTravelField(6)
+        ' Move to Go so a second OK confirms
+        focusTimeTravelField(7)
     else if m.timeTravelFocusedField = 6
         ' Cancel
         closeTimeTravelDialog()
