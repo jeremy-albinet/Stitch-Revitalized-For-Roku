@@ -16,15 +16,15 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.3",
-    "@rokucommunity/bslint": "^0.8.47",
+    "@rokucommunity/bslint": "^0.8.50",
     "audit-ci": "^7.1.0",
-    "brighterscript-formatter": "^1.7.26",
+    "brighterscript-formatter": "^1.8.6",
     "husky": "^9.1.7",
     "rooibos-roku": "^5.16.3",
-    "ropm": "^0.11.7"
+    "ropm": "^0.11.13"
   },
   "dependencies": {
-    "brighterscript": "0.73.8"
+    "brighterscript": "0.73.10"
   },
   "overrides": {
     "form-data": "^4.0.5",
