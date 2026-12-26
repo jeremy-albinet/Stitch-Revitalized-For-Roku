@@ -112,6 +112,9 @@ end sub
 ' Refresh timer callback — only rebuilds when focus is not inside the bar,
 ' so a periodic refresh never disrupts an active selection.
 sub onRefreshTimer()
+    ' The timer is not a child of m.top, so a queued fire can land after the
+    ' scene is torn down, when m.top is already invalid.
+    if m.refreshTimer = invalid or m.top = invalid then return
     if m.top.itemHasFocus then return
     buildItems()
 end sub
@@ -360,7 +363,13 @@ sub updateItemVisibility()
 end sub
 
 sub onDestroy()
-    m.refreshTimer = destroyTask(m.refreshTimer, "fire")
+    ' Stop before unobserving: unobserve-first lets an already-queued fire
+    ' run one more callback during teardown.
+    if m.refreshTimer <> invalid
+        m.refreshTimer.control = "stop"
+        m.refreshTimer.unobserveField("fire")
+        m.refreshTimer = invalid
+    end if
     closeDialog()
     m.liveStatusTask = destroyTask(m.liveStatusTask, "response")
     m.top.unobserveField("itemHasFocus")
