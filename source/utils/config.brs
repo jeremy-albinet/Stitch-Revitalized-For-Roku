@@ -15,7 +15,7 @@ function registry_read(key, section = invalid)
 end function
 
 sub registry_write(key, value, section = invalid)
-    if section = invalid then return
+    if section = invalid or key = invalid or value = invalid then return
     reg = CreateObject("roRegistrySection", section)
     reg.write(key, value)
     reg.flush()
