@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<component name="VodChatJob" extends="Task">
+
+    <interface>
+        <field id="videoId" type="string" />
+        <!-- Playback position in seconds, pushed by the player through Chat -->
+        <field id="position" type="float" value="-1" />
+        <field id="readyForNextComment" type="bool" value="true" />
+        <field id="nextCommentObj" type="AssocArray" />
+        <field id="stopRequested" type="bool" value="false" />
+    </interface>
+
+    <script type="text/brightscript" uri="VodChatJob.brs" />
+    <script type="text/brightscript" uri="pkg:/source/utils/http.brs" />
+    <script type="text/brightscript" uri="pkg:/source/utils/config.brs" />
+    <script type="text/brightscript" uri="pkg:/source/utils/misc.brs" />
+
+</component>

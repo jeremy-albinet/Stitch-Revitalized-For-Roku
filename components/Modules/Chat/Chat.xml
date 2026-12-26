@@ -14,6 +14,10 @@
         <field id="width" type="integer" value="275" alias="chatPanel.width, chatBackground.width" onchange="updatePanelTranslation" />
         <field id="height" type="integer" value="1080" alias="chatPanel.height, chatBackground.height" onChange="updatePanelTranslation" />
         <field id="forceLive" type="bool" value="false" />
+        <!-- Set before `channel` to replay a VOD's chat instead of joining live IRC -->
+        <field id="videoId" type="string" value="" />
+        <!-- Playback position in seconds, pushed by VideoPlayer, used to pace VOD replay -->
+        <field id="position" type="float" value="-1" onChange="onPositionPushed" />
         <field id="translation" type="vector2d" alias="chatPanel.translation" />
         <field id="fontSize" type="integer" value="14" onChange="updatePanelTranslation" />
         <function name="stopJobs" />
@@ -48,6 +52,10 @@
             fontUri="pkg:/fonts/Archivo-Regular.otf" /> -->
         <ChatJob
             id="ChatJob"
+            control="stop"
+        />
+        <VodChatJob
+            id="VodChatJob"
             control="stop"
         />
         <EmoteJob

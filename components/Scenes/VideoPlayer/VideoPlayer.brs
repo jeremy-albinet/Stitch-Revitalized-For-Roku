@@ -100,6 +100,9 @@ sub initChat()
         ' Setting channel starts ChatJob and EmoteJob, so leave it unset when chat is off.
         if not isChatEnabled() then return
         m.chatWindow.channel_id = m.top.contentRequested.streamerId
+        ' VODs replay the chat recorded during the broadcast. Must be set before
+        ' `channel`, whose onChange starts the jobs.
+        if m.top.contentRequested.contentType = "VOD" then m.chatWindow.videoId = m.top.contentRequested.contentId
         m.chatWindow.channel = m.top.contentRequested.streamerLogin
         if get_user_setting("ChatOption", "true") = "true"
             m.chatWindow.visible = true
@@ -346,6 +349,7 @@ sub playContent(isRecovery = false as boolean)
         end if
 
         m.video.content = contentNodeToPlay
+        if not isLiveContent then m.video.mutedSegments = contentNodeToPlay.mutedSegments
 
         if contentNodeToPlay.streamerProfileImageUrl <> invalid
             m.video.channelAvatar = contentNodeToPlay.streamerProfileImageUrl
@@ -364,7 +368,7 @@ sub playContent(isRecovery = false as boolean)
         m.PlayerTask.video = m.video
         m.PlayerTask.control = "RUN"
 
-        if isLiveContent
+        if isLiveContent or m.top.contentRequested.contentType = "VOD"
             initChat()
         end if
     end if
@@ -576,6 +580,8 @@ sub onPositionChanged()
         ' instead of rewinding to the last bookmark pushed to Twitch.
         m.lastVodId = m.video.video_id
         m.lastVodPosition = m.video.position
+        ' Pace the VOD chat replay
+        if m.chatWindow <> invalid then m.chatWindow.position = m.video.position
     end if
 
 end sub

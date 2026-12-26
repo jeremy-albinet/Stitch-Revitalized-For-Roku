@@ -1,0 +1,75 @@
+import "pkg:/components/Modules/Chat/ChatJob/VodChatJob.brs"
+
+namespace tests
+
+    @suite("VodChat")
+    class VodChatTests extends rooibos.BaseTestSuite
+
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        @describe("buildComment")
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        @it("maps a plain comment to the shape the Chat renderer expects")
+        sub buildComment_plain()
+            comment = buildComment({
+                contentOffsetSeconds: 2472
+                commenter: { displayName: "sebotrim" }
+                message: {
+                    userColor: "#9ACD32"
+                    userBadges: [{ setID: "marathon-silkworm", version: "1" }]
+                    fragments: [{ text: "c'est red dead ?", emote: invalid }]
+                }
+            })
+            m.assertEqual(comment.tags.display_name, "sebotrim")
+            m.assertEqual(comment.parameters, "c'est red dead ?")
+            m.assertEqual(comment.tags.color, "#9ACD32")
+            m.assertEqual(comment.tags.badges, ["marathon-silkworm/1"])
+            m.assertEqual(comment.offset, 2472)
+        end sub
+
+        @it("records emote positions against the trimmed message")
+        sub buildComment_emotePositions()
+            comment = buildComment({
+                contentOffsetSeconds: 10
+                commenter: { displayName: "x" }
+                message: {
+                    userColor: invalid
+                    userBadges: invalid
+                    fragments: [
+                        { text: " hey ", emote: invalid }
+                        { text: "Kappa", emote: { emoteID: "25" } }
+                    ]
+                }
+            })
+            m.assertEqual(comment.parameters, "hey Kappa")
+            m.assertEqual(comment.tags.emotes["25"][0].startPosition, "4")
+            m.assertEqual(comment.tags.emotes["25"][0].endPosition, "8")
+            ' The renderer reads the emote word back out with Mid()
+            m.assertEqual(Mid(comment.parameters.trim(), 5, 5), "Kappa")
+            m.assertEqual(comment.tags.color, "")
+            m.assertEqual(comment.tags.badges.count(), 0)
+        end sub
+
+        @it("drops comments with no author or no text")
+        sub buildComment_drops()
+            m.assertInvalid(buildComment(invalid))
+            m.assertInvalid(buildComment({ commenter: { displayName: "" }, message: { fragments: [] } }))
+            m.assertInvalid(buildComment({ commenter: { displayName: "x" }, message: { fragments: [{ text: "   " }] } }))
+        end sub
+
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        @describe("isSeek")
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        @it("treats the first position and any jump as a seek")
+        sub isSeek_jumps()
+            m.assertTrue(isSeek(invalid, 600))
+            m.assertTrue(isSeek(600, 120)) ' rewind
+            m.assertTrue(isSeek(600, 900)) ' forward jump
+            m.assertFalse(isSeek(600, 600.5)) ' normal playback
+            m.assertFalse(isSeek(600, 599.5)) ' position jitter
+        end sub
+
+    end class
+
+end namespace
