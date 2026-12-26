@@ -59,9 +59,10 @@ sub main()
         content.switchingStrategy = "no-adaptation"
     else
         rsp = invalid
+        mutedSegments = []
         if m.top.contentRequested.contentType = "VOD"
             rsp = TwitchGraphQLRequest({
-                query: "query VodPlayerWrapper_Query($videoId: ID!, $platform: String!, $playerType: String!, $skipPlayToken: Boolean!) { ...VodPlayerWrapper_token } fragment VodPlayerWrapper_token on Query { video(id: $videoId) @skip(if: $skipPlayToken) { playbackAccessToken(params: {platform: $platform, playerType: $playerType}) { signature value } id __typename } }",
+                query: "query VodPlayerWrapper_Query($videoId: ID!, $platform: String!, $playerType: String!, $skipPlayToken: Boolean!) { ...VodPlayerWrapper_token } fragment VodPlayerWrapper_token on Query { video(id: $videoId) @skip(if: $skipPlayToken) { playbackAccessToken(params: {platform: $platform, playerType: $playerType}) { signature value } id muteInfo { mutedSegmentConnection { nodes { offset duration } } } __typename } }",
                 variables: {
                     "videoId": m.top.contentRequested.contentId,
                     "platform": "web_tv",
@@ -89,6 +90,13 @@ sub main()
                 trackEvent("content_fetch_error", { content_type: "VOD", error_type: "token_fetch_failed", content_id: m.top.contentRequested.contentId, streamer_login: m.top.contentRequested.streamerLogin })
                 m.top.response = invalid
                 return
+            end if
+            ' Muted segments, for the red marks on the VOD timeline. [offset, duration] pairs.
+            mutedNodes = rsp.data.video.muteInfo?.mutedSegmentConnection?.nodes
+            if mutedNodes <> invalid
+                for each mutedNode in mutedNodes
+                    if mutedNode.offset <> invalid and mutedNode.duration <> invalid then mutedSegments.push([mutedNode.offset, mutedNode.duration])
+                end for
             end if
             usherUrl = "https://usher.ttvnw.net/vod/" + rsp.data.video.id + ".m3u8?playlist_include_framerate=true&allow_source=true&player_type=pulsar&player_backend=mediaplayer&reassignments_supported=true&nauth=" + rsp.data.video.playbackAccessToken.value.EncodeUri() + "&nauthsig=" + rsp.data.video.playbackAccessToken.signature
         else if m.top.contentRequested.contentType = "LIVE"
@@ -372,6 +380,7 @@ sub main()
         contentFields.delete("change")
         contentFields.delete("focusedChild")
         content.setFields(contentFields)
+        content.mutedSegments = mutedSegments
 
         ' Set live stream properties
         if m.top.contentRequested.contentType = "LIVE"
