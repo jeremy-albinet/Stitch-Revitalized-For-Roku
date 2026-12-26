@@ -43,6 +43,8 @@
         <!-- Built-in ContentNode playback attr (Roku firmware 7.5+). Declared
              here for IDE/autocomplete and to pin the default explicitly. -->
         <field id="ForwardQueryStringParams" type="bool" value="true" />
+        <!-- VOD muted audio ranges: array of [offsetSeconds, durationSeconds] pairs -->
+        <field id="mutedSegments" type="array" />
         <!-- Error handling fields -->
         <field id="errorCode" type="string" />
     </interface>
