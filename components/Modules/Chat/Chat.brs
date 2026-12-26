@@ -71,6 +71,7 @@ sub stopChatJob()
         m.chat.unobserveField("nextCommentObj")
         m.chat.stopRequested = true
         m.chat = invalid
+        m.vodChat = invalid
     end if
 end sub
 
@@ -81,13 +82,28 @@ sub onVideoChange()
     end if
 end sub
 
+' Pushes the playback position to the VOD replay job. Harmless for live chat,
+' where no VodChatJob is running.
+sub onPositionPushed()
+    if m.vodChat <> invalid then m.vodChat.position = m.top.position
+end sub
+
 sub onEnterChannel()
-    m.chat = m.top.findnode("ChatJob")
-    m.chat.forceLive = m.top.forceLive
-    m.chat.observeField("nextCommentObj", "onNewCommentObj")
-    m.chat.channel = m.top.channel
-    m.chat.control = "stop"
-    m.chat.control = "run"
+    if m.top.videoId <> ""
+        ' VOD: replay the chat recorded during the broadcast, paced by position
+        m.chat = m.top.findnode("VodChatJob")
+        m.vodChat = m.chat
+        m.chat.observeField("nextCommentObj", "onNewCommentObj")
+        m.chat.videoId = m.top.videoId
+        m.chat.control = "run"
+    else
+        m.chat = m.top.findnode("ChatJob")
+        m.chat.forceLive = m.top.forceLive
+        m.chat.observeField("nextCommentObj", "onNewCommentObj")
+        m.chat.channel = m.top.channel
+        m.chat.control = "stop"
+        m.chat.control = "run"
+    end if
     m.EmoteJob = m.top.findnode("EmoteJob")
     m.EmoteJob.channel_id = m.top.channel_id
     m.EmoteJob.channel = m.top.channel

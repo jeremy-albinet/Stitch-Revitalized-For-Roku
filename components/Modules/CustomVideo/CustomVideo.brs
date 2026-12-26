@@ -12,6 +12,7 @@ sub init()
     m.progressBarProgress = m.top.findNode("progressBarProgress")
     m.progressBarBuffer = m.top.findNode("progressBarBuffer")
     m.progressDot = m.top.findNode("progressDot")
+    m.mutedMarkers = m.top.findNode("mutedMarkers")
     m.timeProgress = m.top.findNode("timeProgress")
     m.timeDuration = m.top.findNode("timeDuration")
 
@@ -254,6 +255,7 @@ sub onChatVisibilityChange()
 
     ' Update all progress bar elements to match new width
     updateProgressBar()
+    drawMutedSegments()
 
     ' Update buffer bar if buffering status is available
     if m.top.bufferingStatus <> invalid
@@ -267,6 +269,7 @@ end sub
 
 sub onDurationChange()
     updateProgressBar()
+    drawMutedSegments()
     ' Update UI when duration is available
     updateUIForVideoType()
 end sub
@@ -279,6 +282,33 @@ sub onBufferingStatusChange()
             m.progressBarBuffer.width = bufferWidth
         end if
     end if
+end sub
+
+' Draws the ranges where Twitch muted the audio as red marks over the VOD
+' progress bar. Redrawn whenever the duration or the bar width changes, since
+' both are needed to place a mark.
+sub drawMutedSegments()
+    if m.mutedMarkers = invalid then return
+    m.mutedMarkers.removeChildrenIndex(m.mutedMarkers.getChildCount(), 0)
+    if m.isLiveStream or m.top.duration <= 0 or m.top.mutedSegments = invalid then return
+
+    barWidth = m.progressBarBase.width
+    for each segment in m.top.mutedSegments
+        if segment <> invalid and segment.count() = 2
+            x = barWidth * (segment[0] / m.top.duration)
+            width = barWidth * (segment[1] / m.top.duration)
+            if width < 3 then width = 3 ' keep a short mute visible
+            if x > barWidth then x = barWidth
+            if x + width > barWidth then width = barWidth - x
+            if width > 0
+                mark = m.mutedMarkers.createChild("Rectangle")
+                mark.color = "0xFF4D4DFF"
+                mark.width = width
+                mark.height = 8
+                mark.translation = [x, 0]
+            end if
+        end if
+    end for
 end sub
 
 sub updateProgressBar()
