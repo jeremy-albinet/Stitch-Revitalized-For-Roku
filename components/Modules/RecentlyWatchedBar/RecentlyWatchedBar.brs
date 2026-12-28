@@ -23,6 +23,8 @@ sub init()
     m.liveStatusTask = invalid
     m.dialog = invalid
     m.dialogActions = []
+    ' Signature of the history the current item nodes were built from.
+    m.itemsSignature = ""
 
     m.top.focusable = true
 
@@ -49,7 +51,12 @@ sub buildItems()
     m.max = m.visibleWindow - 1
 
     history = RW_Load()
-    if history = invalid or history.Count() = 0 then return
+    if history = invalid
+        m.itemsSignature = ""
+        return
+    end if
+    m.itemsSignature = historySignature(history)
+    if history.Count() = 0 then return
 
     translationY = m.itemStartY
     index = 0
@@ -112,12 +119,28 @@ end sub
 ' Refresh timer callback — only rebuilds when focus is not inside the bar,
 ' so a periodic refresh never disrupts an active selection.
 sub onRefreshTimer()
-    ' The timer is not a child of m.top, so a queued fire can land after the
-    ' scene is torn down, when m.top is already invalid.
+    ' Defensive: the timer is held in m, not as a child of m.top, so it is not
+    ' covered by the node tree's own lifetime. Cheap to check, so check.
     if m.refreshTimer = invalid or m.top = invalid then return
     if m.top.itemHasFocus then return
+
+    ' History unchanged: refresh the live dots instead of destroying and
+    ' recreating every item node. The rebuild is the expensive part and it
+    ' runs on the render thread, which Roku times out after 10 seconds.
+    if historySignature(RW_Load()) = m.itemsSignature
+        fetchLiveStatus()
+        return
+    end if
+
     buildItems()
 end sub
+
+' Cheap comparison key for a loaded history list. Includes the section so a
+' profile change always counts as a change.
+function historySignature(history as object) as string
+    if history = invalid then return ""
+    return RW_Section() + "|" + FormatJson(history)
+end function
 
 ' Called when heroScene sets itemHasFocus to enter or leave the bar.
 sub onFocusToggle()
@@ -363,8 +386,7 @@ sub updateItemVisibility()
 end sub
 
 sub onDestroy()
-    ' Stop before unobserving: unobserve-first lets an already-queued fire
-    ' run one more callback during teardown.
+    ' Stop, then unobserve, then clear — the timer order AGENTS.md prescribes.
     if m.refreshTimer <> invalid
         m.refreshTimer.control = "stop"
         m.refreshTimer.unobserveField("fire")
