@@ -39,28 +39,36 @@ sub vodChatMain()
             buffer = []
             cursor = invalid
             hasNextPage = true
-            page = fetchComments(m.top.videoId, position, invalid)
-            if page <> invalid
-                buffer = page.comments
-                cursor = page.cursor
-                hasNextPage = page.hasNextPage
-            end if
-        else if hasNextPage and buffer.count() < m.bufferLowWatermark
-            page = fetchComments(m.top.videoId, invalid, cursor)
+            ' Drop what the renderer still shows from the position we left
+            m.top.resync = m.top.resync + 1
+        end if
+        lastPosition = position
+
+        if hasNextPage and buffer.count() < m.bufferLowWatermark
+            ' Without a cursor this anchors at the position instead, which is
+            ' also how a failed request recovers: it retries from where we are.
+            page = fetchComments(m.top.videoId, position, cursor)
             if page = invalid
-                hasNextPage = false
+                sleep(1000) ' transient failure, try again on the next pass
             else
                 buffer.append(page.comments)
                 cursor = page.cursor
                 hasNextPage = page.hasNextPage
             end if
+            ' The position was sampled before the request: re-read it rather
+            ' than emit against a position a seek may have invalidated.
+            continue while
         end if
-        lastPosition = position
 
-        if m.top.readyForNextComment and buffer.count() > 0 and buffer[0].offset <= position
-            m.top.nextCommentObj = buffer.shift()
+        if buffer.count() > 0 and buffer[0].offset <= position
+            if m.top.readyForNextComment
+                m.top.nextCommentObj = buffer.shift()
+            else
+                sleep(50)
+            end if
         else
-            sleep(100)
+            ' Idle: every pass costs a render-thread rendezvous per m.top read
+            sleep(250)
         end if
     end while
 
@@ -70,9 +78,11 @@ end sub
 
 ' True when playback moved somewhere the buffered comments no longer cover:
 ' any rewind, or a forward jump larger than the loop could have played through.
+' The forward bound stays under the player's 10 s fast-forward step, so one
+' press re-anchors instead of dumping the skipped comments in a burst.
 function isSeek(lastPosition as dynamic, position as float) as boolean
     if lastPosition = invalid then return true
-    return position < lastPosition - 2 or position > lastPosition + 15
+    return position < lastPosition - 2 or position > lastPosition + 5
 end function
 
 ' One page of comments. Pass contentOffsetSeconds to anchor at a position, or a

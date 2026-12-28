@@ -66,6 +66,7 @@ namespace tests
             m.assertTrue(isSeek(invalid, 600))
             m.assertTrue(isSeek(600, 120)) ' rewind
             m.assertTrue(isSeek(600, 900)) ' forward jump
+            m.assertTrue(isSeek(600, 610)) ' the player's +10 fast-forward step
             m.assertFalse(isSeek(600, 600.5)) ' normal playback
             m.assertFalse(isSeek(600, 599.5)) ' position jitter
         end sub

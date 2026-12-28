@@ -95,7 +95,10 @@ sub main()
             mutedNodes = rsp.data.video.muteInfo?.mutedSegmentConnection?.nodes
             if mutedNodes <> invalid
                 for each mutedNode in mutedNodes
-                    if mutedNode.offset <> invalid and mutedNode.duration <> invalid then mutedSegments.push([mutedNode.offset, mutedNode.duration])
+                    ' Timeline metadata is optional: a bad entry must not stop playback
+                    if mutedNode <> invalid and mutedNode.offset <> invalid and mutedNode.duration <> invalid
+                        if mutedNode.offset >= 0 and mutedNode.duration > 0 then mutedSegments.push([mutedNode.offset, mutedNode.duration])
+                    end if
                 end for
             end if
             usherUrl = "https://usher.ttvnw.net/vod/" + rsp.data.video.id + ".m3u8?playlist_include_framerate=true&allow_source=true&player_type=pulsar&player_backend=mediaplayer&reassignments_supported=true&nauth=" + rsp.data.video.playbackAccessToken.value.EncodeUri() + "&nauthsig=" + rsp.data.video.playbackAccessToken.signature

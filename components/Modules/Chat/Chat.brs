@@ -69,6 +69,8 @@ end sub
 sub stopChatJob()
     if m.chat <> invalid
         m.chat.unobserveField("nextCommentObj")
+        ' Only the VOD job has it; ChatJob would be asked for a field it lacks
+        if m.vodChat <> invalid then m.vodChat.unobserveField("resync")
         m.chat.stopRequested = true
         m.chat = invalid
         m.vodChat = invalid
@@ -88,12 +90,22 @@ sub onPositionPushed()
     if m.vodChat <> invalid then m.vodChat.position = m.top.position
 end sub
 
+' A seek re-anchors the replay, so the comments still on screen belong to the
+' position the viewer left. Clear them and start again from the bottom.
+sub onChatResync()
+    for each chatmessage in m.chatPanel.getChildren(-1, 0)
+        m.chatPanel.removeChild(chatmessage)
+    end for
+    m.translation = m.lower_bound - m.line_height
+end sub
+
 sub onEnterChannel()
     if m.top.videoId <> ""
         ' VOD: replay the chat recorded during the broadcast, paced by position
         m.chat = m.top.findnode("VodChatJob")
         m.vodChat = m.chat
         m.chat.observeField("nextCommentObj", "onNewCommentObj")
+        m.chat.observeField("resync", "onChatResync")
         m.chat.videoId = m.top.videoId
         m.chat.control = "run"
     else

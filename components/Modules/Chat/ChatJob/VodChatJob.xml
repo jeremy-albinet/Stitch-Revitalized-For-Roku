@@ -9,6 +9,8 @@
         <field id="readyForNextComment" type="bool" value="true" />
         <field id="nextCommentObj" type="AssocArray" />
         <field id="stopRequested" type="bool" value="false" />
+        <!-- Bumped when the task re-anchors after a seek: the renderer drops what it still shows -->
+        <field id="resync" type="integer" value="0" />
     </interface>
 
     <script type="text/brightscript" uri="VodChatJob.brs" />
