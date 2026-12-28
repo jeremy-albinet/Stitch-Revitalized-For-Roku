@@ -261,6 +261,11 @@ sub playContent(isRecovery = false as boolean)
     m.video.observeField("state", "onVideoStateChange")
     m.video.observeField("duration", "onDurationChanged")
 
+    ' A recovery retry builds a fresh video node with the full-width timeline.
+    ' initChat() returns early on chatStarted and visibility has not changed,
+    ' so nothing else would tell the new node that chat is open.
+    if m.chatWindow <> invalid and m.chatWindow.visible then onChatVisibilityChange()
+
     videoBookmarks = get_user_setting("VideoBookmarks", "")
     m.video.video_type = m.top.contentRequested.contentType
     m.video.video_id = m.top.contentRequested.contentId
