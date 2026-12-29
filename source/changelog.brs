@@ -3,6 +3,12 @@
 ' Versions are displayed in ascending order; multiple versions are shown when the user skipped an update.
 function getChangelog() as object
     return {
+        "3.3.0": [
+            "New: Chat replays along with the video when you watch a VOD",
+            "New: Muted parts of a VOD are marked in red on the progress bar",
+            "Fix: The jump-to-time keyboard moves to Go when you press OK",
+            "Fix: The app no longer closes by itself while the left sidebar refreshes"
+        ],
         "3.2.0": [
             "New: Several Twitch accounts on one Roku - add and switch them in Settings > Switch Profile",
             "New: Following is now Home, with a Continue Watching row that picks up where you left off, here or on twitch.tv",
