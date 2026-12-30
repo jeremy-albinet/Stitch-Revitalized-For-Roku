@@ -75,7 +75,8 @@ const deviceApi = (uuid) => {
             let res = await call(method, url, { headers, body: makeBody && makeBody() });
             if (res.status !== 401) return res;
             const ch = Object.fromEntries([...(res.headers.get('www-authenticate') || '').matchAll(/(\w+)="?([^",]+)"?/g)].map((m) => [m[1], m[2]]));
-            const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
+            // RFC 2617 Digest HA1, not password storage: the Roku dev server on port 80 offers only Digest/MD5.
+            const md5 = (s) => crypto.createHash('md5').update(s).digest('hex'); // codeql[js/insufficient-password-hash]
             const nc = '00000001', cnonce = crypto.randomBytes(8).toString('hex');
             const ha1 = md5(`rokudev:${ch.realm}:${devPassword}`);
             const uri = `${new URL(base).pathname}${url}`;
@@ -98,6 +99,8 @@ async function run(zip, wantFw, outDir) {
     let id;
     const consoleChunks = [];
     const fails = [];
+    // Record the exit code the moment a failure is known, so nothing after it can lose the status.
+    const fail = (m) => { fails.push(m); process.exitCode = 1; };
     let ws;
     try {
         const fws = (await core('GET', '/api/v1/firmwareVersions')).filter((f) => f.device_type === 'stb');
@@ -148,7 +151,7 @@ async function run(zip, wantFw, outDir) {
         if (lc !== 200) throw new Error(`launch/dev -> ${lc}`);
         await sleep(15000); // Home tab loads
         const [, active] = await api.ecp('GET', 'query/active-app');
-        if (!/id="dev"/.test(active)) fails.push(`dev channel not active after launch: ${active.replace(/\s+/g, ' ')}`);
+        if (!/id="dev"/.test(active)) fail(`dev channel not active after launch: ${active.replace(/\s+/g, ' ')}`);
         else console.log('PASS launch');
 
         for (const k of ['Down', 'Right', 'Select']) { await api.key(k); await sleep(1500); }
@@ -168,7 +171,7 @@ async function run(zip, wantFw, outDir) {
         if (shot.ok && buf.length > 1000) { fs.writeFileSync(path.join(outDir, 'rce-screenshot.jpg'), buf); console.log('PASS screenshot'); }
         else console.log(`WARN screenshot unavailable (${shot.status}, ${buf.length} bytes)`);
     } catch (e) {
-        fails.push(e.message);
+        fail(e.message || String(e));
     } finally {
         if (ws) ws.close();
         if (id) await core('POST', `/api/v1/devices/${id}/stop`).then(() => console.log(`stopped device ${id}`)).catch((e) => console.log(`WARN stop failed: ${e.message}`));
@@ -180,20 +183,20 @@ async function run(zip, wantFw, outDir) {
     const all = log.split('\n');
     all.forEach((l, i) => {
         if (ERROR_RE.test(l)) {
-            fails.push(`console: ${l.trim()}`);
+            fail(`console: ${l.trim()}`);
             console.log(`--- console excerpt around line ${i + 1} ---\n${all.slice(Math.max(0, i - 5), i + 15).join('\n')}\n---`);
         }
     });
-    if (fails.length) { fails.forEach((f) => console.log(`FAIL ${f}`)); process.exit(1); }
+    if (fails.length) { fails.forEach((f) => console.log(`FAIL ${f}`)); return; }
     console.log('PASS no BrightScript errors in console');
 }
 
 (async () => {
     const args = process.argv.slice(2);
-    if (!token) { console.log('FAIL no RCE_TOKEN'); process.exit(1); }
+    if (!token) { console.log('FAIL no RCE_TOKEN'); process.exitCode = 1; return; }
     const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
     if (args.includes('--stop-all')) return stopAll();
     const zip = args.find((a) => a.endsWith('.zip'));
-    if (!zip || !fs.existsSync(zip)) { console.log('usage: rce-smoke.js <zip> [--firmware 16.0] [--out dir] | --stop-all'); process.exit(2); }
+    if (!zip || !fs.existsSync(zip)) { console.log('usage: rce-smoke.js <zip> [--firmware 16.0] [--out dir] | --stop-all'); process.exitCode = 2; return; }
     await run(zip, opt('--firmware'), opt('--out') || 'out');
-})().catch((e) => { console.log(`FAIL ${e.message}`); process.exit(1); });
+})().catch((e) => { console.log(`FAIL ${e && e.message || e}`); process.exitCode = 1; });
