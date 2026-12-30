@@ -324,6 +324,29 @@ namespace tests
         end sub
 
         '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        @describe("finished recordings")
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        @it("hands a completed recording straight back instead of indexing every piece")
+        sub finishedRecording()
+            body = m.playlist(1, 5, [3])
+            body = body.Replace("#EXT-X-VERSION:3", "#EXT-X-VERSION:3" + chr(10) + "#EXT-X-PLAYLIST-TYPE:EVENT")
+            body = body + "#EXT-X-ENDLIST" + chr(10)
+            store = newBreakStore()
+            m.assertEqual(keepBreakCount(body, "v1", store), body)
+            ' Nothing was indexed, so a later update cannot be mixed with a live session.
+            m.assertInvalid(store.lists["v1"])
+        end sub
+
+        @it("still counts breaks for a session already in progress")
+        sub inProgressThenEnded()
+            store = newBreakStore()
+            keepBreakCount(m.playlist(1, 5, [3]), "s2", store)
+            ended = m.playlist(6, 5, []) + "#EXT-X-ENDLIST" + chr(10)
+            m.assertEqual(m.dsnOf(keepBreakCount(ended, "s2", store)), 1)
+        end sub
+
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         @describe("live route links")
         '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
