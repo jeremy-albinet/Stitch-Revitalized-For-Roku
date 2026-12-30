@@ -342,7 +342,9 @@ namespace tests
         sub inProgressThenEnded()
             store = newBreakStore()
             keepBreakCount(m.playlist(1, 5, [3]), "s2", store)
-            ended = m.playlist(6, 5, []) + "#EXT-X-ENDLIST" + chr(10)
+            ' Carries the tags of a finished recording, so only the in-progress guard keeps it counted.
+            ended = m.playlist(6, 5, []).Replace("#EXT-X-VERSION:3", "#EXT-X-VERSION:3" + chr(10) + "#EXT-X-PLAYLIST-TYPE:EVENT")
+            ended = ended + "#EXT-X-ENDLIST" + chr(10)
             m.assertEqual(m.dsnOf(keepBreakCount(ended, "s2", store)), 1)
         end sub
 
