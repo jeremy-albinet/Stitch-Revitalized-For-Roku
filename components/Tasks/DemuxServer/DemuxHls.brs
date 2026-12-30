@@ -22,24 +22,15 @@ function queryValue(q as object, key as string) as string
 end function
 
 function classifyManifest(body as string) as string
-    hasMedia = false
-    hasVariant = false
+    ' Match only at line starts without splitting and walking thousands of lines per track.
+    lf = chr(10)
+    lines = lf + body
+    if lines.InStr(lf + "#EXT-X-STREAM-INF:") >= 0 or lines.InStr(lf + "#EXT-X-I-FRAME-STREAM-INF:") >= 0 then return "master"
     variantTags = ["#EXTINF:", "#EXT-X-MAP:", "#EXT-X-TARGETDURATION:", "#EXT-X-PART:", "#EXT-X-PRELOAD-HINT:", "#EXT-X-RENDITION-REPORT:", "#EXT-X-TWITCH-PREFETCH:"]
-    for each line in body.Split(chr(10))
-        if startsWith(line, "#EXT-X-STREAM-INF:") or startsWith(line, "#EXT-X-I-FRAME-STREAM-INF:") then return "master"
-        if startsWith(line, "#EXT-X-MEDIA:")
-            hasMedia = true
-        else
-            for each tag in variantTags
-                if startsWith(line, tag)
-                    hasVariant = true
-                    exit for
-                end if
-            end for
-        end if
+    for each tag in variantTags
+        if lines.InStr(lf + tag) >= 0 then return "variant"
     end for
-    if hasMedia and not hasVariant then return "master"
-    if hasVariant then return "variant"
+    if lines.InStr(lf + "#EXT-X-MEDIA:") >= 0 then return "master"
     return "unknown"
 end function
 
@@ -302,12 +293,20 @@ end sub
 ' Per variant (default: the key itself): the newest list served (stale or late copies get that one back) and
 ' the pieces seen (tells a late copy from a stream that started over).
 function keepBreakCount(body as string, key as string, store as object, variant = "" as string) as string
+    ' Twitch labels replays EVENT even after they finish. No pieces can roll off a completed
+    ' recording, and indexing thousands of segment URLs per track can time out playback.
+    ' A session already in progress still needs its break count on the last update.
+    ss = store.lists[key]
+    if ss = invalid and body.InStr("#EXT-X-ENDLIST") >= 0
+        recording = CreateObject("roRegex", "^#EXT-X-PLAYLIST-TYPE:(EVENT|VOD)\r?$", "m")
+        endList = CreateObject("roRegex", "^#EXT-X-ENDLIST\r?$", "m")
+        if recording.IsMatch(body) and endList.IsMatch(body) then return body
+    end if
     if variant = "" then variant = key
     lines = body.Split(chr(10))
     pl = parseLiveList(lines, store)
     if pl.uris.Count() = 0 or not pl.ok then return body
 
-    ss = store.lists[key]
     if pl.hasDsn or (ss <> invalid and ss.native)
         ' Twitch counts for itself: pass it through and never mix our base into this session.
         if ss = invalid or not ss.native
