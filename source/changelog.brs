@@ -6,6 +6,7 @@ function getChangelog() as object
         "3.3.0": [
             "New: Chat replays along with the video when you watch a VOD",
             "New: Muted parts of a VOD are marked in red on the progress bar",
+            "Fix: VODs start right away instead of getting stuck between loading and buffering",
             "Fix: The jump-to-time keyboard moves to Go when you press OK",
             "Fix: The app no longer closes by itself while the left sidebar refreshes"
         ],
