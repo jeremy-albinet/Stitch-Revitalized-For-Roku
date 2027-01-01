@@ -125,7 +125,12 @@ sub onQualityChangeRequested()
     if not isLive then resumeOverride = Int(m.video.position)
 
     new_content = CreateObject("roSGNode", "TwitchContentNode")
-    new_content.setFields(m.top.contentRequested.getFields()) ' Preserve original request fields
+    requestFields = m.top.contentRequested.getFields()
+    ' Strip internal SceneGraph fields that leak through getFields(), as
+    ' GetTwitchContent does: setting them warns with a type mismatch.
+    requestFields.delete("change")
+    requestFields.delete("focusedChild")
+    new_content.setFields(requestFields) ' Preserve original request fields
     new_content.setFields(m.top.metadata[requestedIndex]) ' Apply new quality fields
     ' The metadata entry carries StreamUrls but no `url`; mirror what
     ' GetTwitchContent does when it first builds the content node.
