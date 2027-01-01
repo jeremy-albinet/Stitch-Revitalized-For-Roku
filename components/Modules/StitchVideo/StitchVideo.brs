@@ -375,16 +375,32 @@ end sub
 sub onQualityButtonSelect()
     selectedIndex = m.qualityDialog.buttonSelected
     totalButtons = m.qualityDialog.buttons.count()
+    qualityCount = 0
+    if m.top.qualityOptions <> invalid then qualityCount = m.top.qualityOptions.count()
 
     closeQualityDialog()
 
-    ' Last button is Cancel: no change
-    if selectedIndex >= 0 and selectedIndex < totalButtons - 1 and selectedIndex < m.top.qualityOptions.count()
+    ' Buttons: one per quality, then Lower latency, then Cancel.
+    if selectedIndex >= 0 and selectedIndex < totalButtons - 1 and selectedIndex < qualityCount
         m.top.selectedQuality = m.top.qualityOptions[selectedIndex]
         m.top.QualityChangeRequest = selectedIndex
         m.top.QualityChangeRequestFlag = true
+    else if selectedIndex = qualityCount
+        set_user_setting("playback.lowLatency", lowLatencyOppositeSetting())
+        m.top.lowLatencyToggled = true
     end if
 end sub
+
+' The persisted setting, so the label matches the Settings screen even when a relay
+' failed and this session fell back to direct playback.
+function lowLatencyIsOn() as boolean
+    return get_user_setting("playback.lowLatency", "false") = "true"
+end function
+
+function lowLatencyOppositeSetting() as string
+    if lowLatencyIsOn() then return "false"
+    return "true"
+end function
 
 ' Back (or any close not via a button): no change
 sub onQualityDialogClosed()
@@ -491,23 +507,29 @@ end sub
 sub showQualityDialog()
     scene = m.top.getScene()
     if scene = invalid or m.qualityDialog <> invalid then return
-    if m.top.qualityOptions <> invalid and m.top.qualityOptions.count() > 0
-        m.fadeAwayTimer.control = "stop"
+    ' The latency row is offered even when the stream exposes no variants.
+    m.fadeAwayTimer.control = "stop"
 
-        dlg = createObject("roSGNode", "StandardMessageDialog")
-        dlg.title = "Please Choose Your Video Quality"
-        dlg.message = ["Choose video quality:"]
-        buttons = []
+    dlg = createObject("roSGNode", "StandardMessageDialog")
+    dlg.title = tr("Playback")
+    dlg.message = [tr("Choose video quality:")]
+    buttons = []
+    if m.top.qualityOptions <> invalid
         for each quality in m.top.qualityOptions
             buttons.push(quality)
         end for
-        buttons.push("Cancel")
-        dlg.buttons = buttons
-        dlg.observeFieldScoped("buttonSelected", "onQualityButtonSelect")
-        dlg.observeFieldScoped("wasClosed", "onQualityDialogClosed")
-        m.qualityDialog = dlg
-        scene.dialog = dlg
     end if
+    if lowLatencyIsOn()
+        buttons.push(tr("Lower latency: On"))
+    else
+        buttons.push(tr("Lower latency: Off"))
+    end if
+    buttons.push(tr("Cancel"))
+    dlg.buttons = buttons
+    dlg.observeFieldScoped("buttonSelected", "onQualityButtonSelect")
+    dlg.observeFieldScoped("wasClosed", "onQualityDialogClosed")
+    m.qualityDialog = dlg
+    scene.dialog = dlg
 end sub
 
 function convertToReadableTimeFormat(time) as string
