@@ -7,6 +7,20 @@
         "action": "support_stitch"
     },
     {
+        "title": "Add Profile",
+        "description": "Log in with a Twitch account.",
+        "settingName": "addProfile",
+        "type": "action",
+        "action": "addProfile"
+    },
+    {
+        "title": "Switch Profile",
+        "description": "Switch to another Twitch account or add a new one.",
+        "settingName": "switchProfile",
+        "type": "action",
+        "action": "switchProfile"
+    },
+    {
         "title": "Preferred Video Quality",
         "description": "Determines the default behavior of video quality selection when starting a stream.",
         "settingName": "playback.video.quality",
@@ -217,20 +231,6 @@
         "settingName": "proxy.url",
         "type": "text",
         "default": ""
-    },
-    {
-        "title": "Add Profile",
-        "description": "Log in with a Twitch account.",
-        "settingName": "addProfile",
-        "type": "action",
-        "action": "addProfile"
-    },
-    {
-        "title": "Switch Profile",
-        "description": "Switch to another Twitch account or add a new one.",
-        "settingName": "switchProfile",
-        "type": "action",
-        "action": "switchProfile"
     },
     {
         "title": "Log Out",
