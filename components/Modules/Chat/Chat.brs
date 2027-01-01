@@ -189,14 +189,14 @@ function buildUsername(display_name, color)
     username.color = "0x" + color + "FF"
     username.visible = true
     username.fontSize = m.font_size
-    username.fontUri = "pkg:/fonts/Archivo-Bold.otf"
+    username.fontUri = "pkg:/fonts/Inter-Bold.ttf"
     return username
 end function
 
 function buildColon()
     colon = createObject("roSGNode", "SimpleLabel")
     colon.fontSize = m.font_size
-    colon.fontUri = "pkg:/fonts/Archivo-Regular.otf"
+    colon.fontUri = "pkg:/fonts/Inter-Regular.ttf"
     colon.color = "0xFFFFFFFF"
     colon.visible = true
     colon.text = ": "
@@ -209,7 +209,7 @@ function wordOrImage(word, isUrl = false)
     else
         message_text = createObject("roSGNode", "SimpleLabel")
         message_text.fontSize = m.font_size
-        message_text.fontUri = "pkg:/fonts/Archivo-Regular.otf"
+        message_text.fontUri = "pkg:/fonts/Inter-Regular.ttf"
         message_text.visible = true
         message_text.text = word + " "
         if isUrl
@@ -244,7 +244,7 @@ function buildMessage(message, x_translation)
             for each char in word.split("")
                 charNode = createObject("roSGNode", "SimpleLabel")
                 charNode.fontSize = m.font_size
-                charNode.fontUri = "pkg:/fonts/Archivo-Regular.otf"
+                charNode.fontUri = "pkg:/fonts/Inter-Regular.ttf"
                 charNode.visible = true
                 charNode.text = char
                 if isUrl

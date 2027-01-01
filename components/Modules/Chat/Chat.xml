@@ -49,7 +49,7 @@
             text=""
             color="0xEFEFF1FF"
             fontSize="12"
-            fontUri="pkg:/fonts/Archivo-Regular.otf" /> -->
+            fontUri="pkg:/fonts/Inter-Regular.ttf" /> -->
         <ChatJob
             id="ChatJob"
             control="stop"
