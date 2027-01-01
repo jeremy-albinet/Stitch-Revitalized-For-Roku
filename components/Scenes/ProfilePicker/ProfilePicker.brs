@@ -4,7 +4,7 @@ sub init()
     m.tilesY = 400
     m.tiles = m.top.findNode("tiles")
     m.ring = m.top.findNode("ring")
-    m.top.findNode("title").font = makeFont("pkg:/fonts/Archivo-Bold.otf", 56)
+    m.top.findNode("title").font = makeFont("pkg:/fonts/Inter-Bold.ttf", 56)
     m.top.findNode("title").text = tr("Who's watching?")
     m.index = 0
     buildTiles()
@@ -51,7 +51,7 @@ sub buildTiles()
             tile.appendChild(circle)
             plus = CreateObject("roSGNode", "Label")
             plus.text = "+"
-            plus.font = makeFont("pkg:/fonts/Archivo-Bold.otf", 96)
+            plus.font = makeFont("pkg:/fonts/Inter-Bold.ttf", 96)
             plus.width = m.avatarSize
             plus.height = m.avatarSize
             plus.horizAlign = "center"
@@ -61,7 +61,7 @@ sub buildTiles()
         end if
         label = CreateObject("roSGNode", "Label")
         label.text = name
-        label.font = makeFont("pkg:/fonts/Archivo-Regular.otf", 30)
+        label.font = makeFont("pkg:/fonts/Inter-Regular.ttf", 30)
         label.width = m.pitch
         label.horizAlign = "center"
         label.translation = [0, m.avatarSize + 30]

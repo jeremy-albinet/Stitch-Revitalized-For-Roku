@@ -20,12 +20,12 @@
                 <SimpleLabel
                     id="username"
                     fontSize="24"
-                    fontUri="pkg:/fonts/Archivo-Bold.otf"
+                    fontUri="pkg:/fonts/Inter-Bold.ttf"
                     translation="[160,60]" />
                 <SimpleLabel
                     id="followers"
                     fontSize="16"
-                    fontUri="pkg:/fonts/Archivo-Regular.otf"
+                    fontUri="pkg:/fonts/Inter-Regular.ttf"
                     translation="[160,85]" />
             </Group>
             <Group id="about" translation="[450,25]">

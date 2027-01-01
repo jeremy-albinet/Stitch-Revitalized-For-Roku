@@ -65,7 +65,7 @@
                 <Group id="backGroup" translation="[520,0]" focusable="true">
                     <Rectangle id="backBg" color="0x404040AA" width="60" height="48" />
                     <Rectangle id="backFocus" color="0x9146FFFF" width="60" height="48" visible="false" />
-                    <SimpleLabel translation="[21,12]" text="←" color="0xFFFFFFFF" fontSize="22" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                    <SimpleLabel translation="[21,12]" text="←" color="0xFFFFFFFF" fontSize="22" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                 </Group>
 
                 <!-- Chat Toggle Button -->
@@ -93,16 +93,16 @@
             <!-- Video Info -->
             <Group translation="[60,10]">
                 <CirclePoster id="avatar" width="44" height="44" translation="[0,0]" />
-                <SimpleLabel id="channelUsername" translation="[56,2]" text="Channel Name" color="0xFFFFFFFF" fontSize="20" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                <SimpleLabel id="channelUsername" translation="[56,2]" text="Channel Name" color="0xFFFFFFFF" fontSize="20" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                 <EmojiLabel id="videoTitle" height="24" maxWidth="1000" horizAlign="left" color="0xB3B3B3FF" translation="[56,28]">
-                    <Font role="font" uri="pkg:/fonts/Archivo-Regular.otf" size="16" />
+                    <Font role="font" uri="pkg:/fonts/Inter-Regular.ttf" size="16" />
                 </EmojiLabel>
             </Group>
             
             <!-- Live Indicator (Bottom Left - only visible with overlay) -->
             <Group id="liveIndicator" translation="[60,100]">
                 <Rectangle color="0xFF0000FF" width="60" height="24" />
-                <SimpleLabel translation="[12,3]" text="LIVE" color="0xFFFFFFFF" fontSize="16" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                <SimpleLabel translation="[12,3]" text="LIVE" color="0xFFFFFFFF" fontSize="16" fontUri="pkg:/fonts/Inter-Bold.ttf" />
             </Group>
             
 
@@ -128,7 +128,7 @@
                     text="Loading stream..."
                     color="0xFFFFFFFF"
                     fontSize="18"
-                    fontUri="pkg:/fonts/Archivo-Regular.otf" />
+                    fontUri="pkg:/fonts/Inter-Regular.ttf" />
             </LayoutGroup>
         </Group>
     </children>

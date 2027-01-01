@@ -43,13 +43,13 @@
                 text="Jump to Time"
                 color="0xFFFFFFFF"
                 fontSize="24"
-                fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                fontUri="pkg:/fonts/Inter-Bold.ttf" />
             <SimpleLabel
                 translation="[30,65]"
                 text="Enter the time you want to jump to"
                 color="0xB3B3B3FF"
                 fontSize="16"
-                fontUri="pkg:/fonts/Archivo-Regular.otf" />
+                fontUri="pkg:/fonts/Inter-Regular.ttf" />
             
             <!-- Time Input Container -->
             <Group id="timeInputContainer" translation="[30,120]">
@@ -61,26 +61,26 @@
                         text="Hours"
                         color="0xB3B3B3FF"
                         fontSize="14"
-                        fontUri="pkg:/fonts/Archivo-Regular.otf" />
+                        fontUri="pkg:/fonts/Inter-Regular.ttf" />
                     
                     <!-- Hours Input Group -->
                     <Group id="hoursInputGroup" translation="[0,30]">
                         <Group id="hour0Group" translation="[0,0]">
                             <Rectangle id="hour0Bg" color="0x404040FF" width="50" height="60"  />
                             <Rectangle id="hour0" color="0x9146FFFF" width="50" height="60"  visible="false" />
-                            <SimpleLabel id="hour0Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                            <SimpleLabel id="hour0Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                         </Group>
                         
                         <Group id="hour1Group" translation="[60,0]">
                             <Rectangle id="hour1Bg" color="0x404040FF" width="50" height="60"  />
                             <Rectangle id="hour1" color="0x9146FFFF" width="50" height="60"  visible="false" />
-                            <SimpleLabel id="hour1Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                            <SimpleLabel id="hour1Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                         </Group>
                     </Group>
                 </Group>
                 
                 <!-- Hours-Minutes Separator -->
-                <SimpleLabel id="hourMinuteSeparator" translation="[125,48]" text=":" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                <SimpleLabel id="hourMinuteSeparator" translation="[125,48]" text=":" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                 
                 <!-- Minutes Section -->
                 <Group id="minutesSection" translation="[150,0]">
@@ -90,26 +90,26 @@
                         text="Minutes"
                         color="0xB3B3B3FF"
                         fontSize="14"
-                        fontUri="pkg:/fonts/Archivo-Regular.otf" />
+                        fontUri="pkg:/fonts/Inter-Regular.ttf" />
                     
                     <!-- Minutes Input Group -->
                     <Group id="minutesInputGroup" translation="[0,30]">
                         <Group id="minute0Group" translation="[0,0]">
                             <Rectangle id="minute0Bg" color="0x404040FF" width="50" height="60"  />
                             <Rectangle id="minute0" color="0x9146FFFF" width="50" height="60"  visible="false" />
-                            <SimpleLabel id="minute0Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                            <SimpleLabel id="minute0Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                         </Group>
                         
                         <Group id="minute1Group" translation="[60,0]">
                             <Rectangle id="minute1Bg" color="0x404040FF" width="50" height="60"  />
                             <Rectangle id="minute1" color="0x9146FFFF" width="50" height="60"  visible="false" />
-                            <SimpleLabel id="minute1Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                            <SimpleLabel id="minute1Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                         </Group>
                     </Group>
                 </Group>
                 
                 <!-- Minutes-Seconds Separator -->
-                <SimpleLabel id="minuteSecondSeparator" translation="[275,48]" text=":" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                <SimpleLabel id="minuteSecondSeparator" translation="[275,48]" text=":" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                 
                 <!-- Seconds Section -->
                 <Group id="secondsSection" translation="[300,0]">
@@ -119,20 +119,20 @@
                         text="Seconds"
                         color="0xB3B3B3FF"
                         fontSize="14"
-                        fontUri="pkg:/fonts/Archivo-Regular.otf" />
+                        fontUri="pkg:/fonts/Inter-Regular.ttf" />
                     
                     <!-- Seconds Input Group -->
                     <Group id="secondsInputGroup" translation="[0,30]">
                         <Group id="second0Group" translation="[0,0]">
                             <Rectangle id="second0Bg" color="0x404040FF" width="50" height="60"  />
                             <Rectangle id="second0" color="0x9146FFFF" width="50" height="60"  visible="false" />
-                            <SimpleLabel id="second0Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                            <SimpleLabel id="second0Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                         </Group>
                         
                         <Group id="second1Group" translation="[60,0]">
                             <Rectangle id="second1Bg" color="0x404040FF" width="50" height="60"  />
                             <Rectangle id="second1" color="0x9146FFFF" width="50" height="60"  visible="false" />
-                            <SimpleLabel id="second1Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                            <SimpleLabel id="second1Text" translation="[20,18]" text="0" color="0xFFFFFFFF" fontSize="24" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                         </Group>
                     </Group>
                 </Group>
@@ -145,7 +145,7 @@
                 text="Use ← → to navigate between fields, ↑ ↓ to change values"
                 color="0x808080FF"
                 fontSize="14"
-                fontUri="pkg:/fonts/Archivo-Regular.otf" />
+                fontUri="pkg:/fonts/Inter-Regular.ttf" />
             
             <!-- Action Buttons Container -->
             <Group id="actionButtonsContainer" translation="[30,280]">
@@ -153,14 +153,14 @@
                     <Rectangle id="cancelButtonBg" color="0x404040FF" width="120" height="50"  />
                     <Rectangle id="cancelButton" color="0x404040FF" width="120" height="50"  />
                     <Rectangle id="cancelButtonFocus" color="0x9146FFFF" width="120" height="50"  visible="false" />
-                    <SimpleLabel id="cancelButtonLabel" translation="[35,18]" text="Cancel" color="0xFFFFFFFF" fontSize="16" fontUri="pkg:/fonts/Archivo-Regular.otf" />
+                    <SimpleLabel id="cancelButtonLabel" translation="[35,18]" text="Cancel" color="0xFFFFFFFF" fontSize="16" fontUri="pkg:/fonts/Inter-Regular.ttf" />
                 </Group>
                 
                 <Group id="acceptButtonGroup" translation="[140,0]">
                     <Rectangle id="acceptButtonBg" color="0x404040FF" width="120" height="50"  />
                     <Rectangle id="acceptButton" color="0x404040FF" width="120" height="50"  />
                     <Rectangle id="acceptButtonFocus" color="0x9146FFFF" width="120" height="50"  visible="false" />
-                    <SimpleLabel id="acceptButtonLabel" translation="[25,18]" text="Jump" color="0xFFFFFFFF" fontSize="16" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                    <SimpleLabel id="acceptButtonLabel" translation="[25,18]" text="Jump" color="0xFFFFFFFF" fontSize="16" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                 </Group>
             </Group>
         </Group>
@@ -175,8 +175,8 @@
             
             <!-- Progress Bar Section -->
             <Group translation="[60,5]">
-                <SimpleLabel id="timeProgress" fontUri="pkg:/fonts/Archivo-Regular.otf" fontSize="16" color="0xFFFFFFFF" translation="[0,45]" />
-                <SimpleLabel id="timeDuration" fontUri="pkg:/fonts/Archivo-Regular.otf" fontSize="16" color="0xFFFFFFFF" translation="[1740,45]" />
+                <SimpleLabel id="timeProgress" fontUri="pkg:/fonts/Inter-Regular.ttf" fontSize="16" color="0xFFFFFFFF" translation="[0,45]" />
+                <SimpleLabel id="timeDuration" fontUri="pkg:/fonts/Inter-Regular.ttf" fontSize="16" color="0xFFFFFFFF" translation="[1740,45]" />
                 
                 <!-- Progress Bar -->
                 <Rectangle id="progressBarBase" color="0x404040FF" width="1800" height="4"  translation="[0,65]" />
@@ -198,7 +198,7 @@
                 <Group id="backGroup" translation="[520,0]" focusable="true">
                     <Rectangle id="backBg" color="0x404040AA" width="60" height="48" />
                     <Rectangle id="backFocus" color="0x9146FFFF" width="60" height="48" visible="false" />
-                    <SimpleLabel translation="[21,12]" text="←" color="0xFFFFFFFF" fontSize="22" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                    <SimpleLabel translation="[21,12]" text="←" color="0xFFFFFFFF" fontSize="22" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                 </Group>
 
                 <!-- Time Travel Button -->
@@ -212,7 +212,7 @@
                 <Group id="rewindGroup" translation="[844,0]">
                     <Rectangle id="rewindBg" color="0x404040AA" width="60" height="48" />
                     <Rectangle id="rewindFocus" color="0x9146FFFF" width="60" height="48" visible="false" />
-                    <SimpleLabel translation="[14,13]" text="−10" color="0xFFFFFFFF" fontSize="18" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                    <SimpleLabel translation="[14,13]" text="−10" color="0xFFFFFFFF" fontSize="18" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                 </Group>
 
                 <!-- Play/Pause Button (centered) -->
@@ -226,7 +226,7 @@
                 <Group id="fastForwardGroup" translation="[1016,0]">
                     <Rectangle id="fastForwardBg" color="0x404040AA" width="60" height="48" />
                     <Rectangle id="fastForwardFocus" color="0x9146FFFF" width="60" height="48" visible="false" />
-                    <SimpleLabel translation="[14,13]" text="+10" color="0xFFFFFFFF" fontSize="18" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                    <SimpleLabel translation="[14,13]" text="+10" color="0xFFFFFFFF" fontSize="18" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                 </Group>
 
                 <!-- Chat Toggle Button -->
@@ -240,16 +240,16 @@
             <!-- Video Info -->
             <Group translation="[60,10]">
                 <CirclePoster id="avatar" width="44" height="44" translation="[0,0]" />
-                <SimpleLabel id="channelUsername" translation="[56,2]" text="Channel Name" color="0xFFFFFFFF" fontSize="20" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                <SimpleLabel id="channelUsername" translation="[56,2]" text="Channel Name" color="0xFFFFFFFF" fontSize="20" fontUri="pkg:/fonts/Inter-Bold.ttf" />
                 <EmojiLabel id="videoTitle" height="24" maxWidth="1000" horizAlign="left" color="0xB3B3B3FF" translation="[56,28]">
-                    <Font role="font" uri="pkg:/fonts/Archivo-Regular.otf" size="16" />
+                    <Font role="font" uri="pkg:/fonts/Inter-Regular.ttf" size="16" />
                 </EmojiLabel>
             </Group>
             
             <!-- Live Indicator -->
             <Group id="liveIndicator" translation="[1740,15]" visible="false">
                 <Rectangle color="0xFF0000FF" width="60" height="24" />
-                <SimpleLabel translation="[12,3]" text="LIVE" color="0xFFFFFFFF" fontSize="16" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+                <SimpleLabel translation="[12,3]" text="LIVE" color="0xFFFFFFFF" fontSize="16" fontUri="pkg:/fonts/Inter-Bold.ttf" />
             </Group>
             
         </Group>
@@ -260,7 +260,7 @@
             <Group id="thumbnails" clippingRect="[4,4,192,112]" translation="[4,4]">
                 <Poster id="thumbnailImage" />
             </Group>
-            <SimpleLabel id="thumbnailTime" translation="[10,115]" text="00:00" color="0xFFFFFFFF" fontSize="12" fontUri="pkg:/fonts/Archivo-Bold.otf" />
+            <SimpleLabel id="thumbnailTime" translation="[10,115]" text="00:00" color="0xFFFFFFFF" fontSize="12" fontUri="pkg:/fonts/Inter-Bold.ttf" />
         </Group>
         
         <!-- Loading Overlay -->
@@ -284,7 +284,7 @@
                     text="Loading video..."
                     color="0xFFFFFFFF"
                     fontSize="18"
-                    fontUri="pkg:/fonts/Archivo-Regular.otf" />
+                    fontUri="pkg:/fonts/Inter-Regular.ttf" />
             </LayoutGroup>
         </Group>
     </children>
