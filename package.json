@@ -17,7 +17,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@rokucommunity/bslint": "^0.8.50",
-    "audit-ci": "^8.1.0",
+    "audit-ci": "^8.1.1",
     "brighterscript-formatter": "^1.8.6",
     "husky": "^9.1.7",
     "rooibos-roku": "^5.16.3",
