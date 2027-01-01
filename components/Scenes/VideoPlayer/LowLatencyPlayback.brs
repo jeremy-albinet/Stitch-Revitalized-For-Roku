@@ -9,6 +9,7 @@ sub initLowLatencyPlayback()
     m.lowLatencyRecovery = false
     m.lowLatencyUnavailable = false
     m.lowLatencyTimer = invalid
+    m.lowLatencyPortTurn = 0
 end sub
 
 ' A new item gets a fresh chance; a failed or refused relay only lasts for the item it hit.
@@ -46,6 +47,10 @@ function prepareLowLatencyPlayback(isRecovery as boolean) as boolean
     end if
     m.lowLatencyPending = true
     m.lowLatencyRecovery = isRecovery
+    ' A restart creates the next relay in the same tick the previous one was asked to
+    ' stop, so its port is still bound for up to 250 ms. Start the scan one port along.
+    m.lowLatencyPortTurn = (m.lowLatencyPortTurn + 1) mod 10
+    m.lowLatencyRelay.firstPort = 49380 + m.lowLatencyPortTurn
     m.lowLatencyRelay.observeField("status", "onLowLatencyStatus")
     m.lowLatencyRelay.sourceUrl = m.top.content.url
     m.lowLatencyRelay.control = "run"
@@ -145,10 +150,16 @@ function lowLatencyContent(original as object) as object
     return playable
 end function
 
+' Not destroyTask: its control = "stop" kills the thread before the run loop closes the
+' listening socket, so the port stays bound and the next relay fails to bind it. Asking
+' for the stop instead lets the loop exit within 250 ms and close the socket itself.
 sub stopLowLatencyRelay()
     stopLowLatencyTimeout()
-    if m.lowLatencyRelay <> invalid then m.lowLatencyRelay.stopRequested = true
-    m.lowLatencyRelay = destroyTask(m.lowLatencyRelay, "status")
+    if m.lowLatencyRelay <> invalid
+        m.lowLatencyRelay.unobserveField("status")
+        m.lowLatencyRelay.stopRequested = true
+    end if
+    m.lowLatencyRelay = invalid
     m.lowLatencyReadyUrl = ""
     m.lowLatencyPending = false
 end sub

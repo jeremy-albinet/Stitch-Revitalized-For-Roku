@@ -3,6 +3,9 @@
     <interface>
         <field id="sourceUrl" type="string" />
         <field id="startCount" type="integer" value="3" />
+        <!-- First port of the 49380..49389 scan, so a relay starting before the previous
+             one has released its port does not try that port first. -->
+        <field id="firstPort" type="integer" value="49380" />
         <field id="maxCount" type="integer" value="15" />
         <field id="stopRequested" type="boolean" value="false" />
         <!-- { url } once listening, or { failure } -->
