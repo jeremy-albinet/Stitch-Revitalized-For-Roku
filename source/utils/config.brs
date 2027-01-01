@@ -76,6 +76,11 @@ sub unset_user_setting(key)
 end sub
 
 
+' An anonymous device has no token to validate: Twitch answers 401, which is not an expired login.
+function needsTokenValidation(activeUser as string) as boolean
+    return activeUser <> "$default$"
+end function
+
 ' Profile index: JSON array of registry section names (one per saved account),
 ' stored in the global section.
 function getProfiles() as object

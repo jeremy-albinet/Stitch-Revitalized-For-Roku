@@ -1,0 +1,37 @@
+namespace tests
+
+    @suite("Settings persistence")
+    class SettingsPersistenceTests extends rooibos.BaseTestSuite
+
+        @describe("needsTokenValidation")
+
+        @it("skips the anonymous user")
+        sub needsTokenValidation_anonymous()
+            m.assertFalse(needsTokenValidation("$default$"))
+        end sub
+
+        @it("validates a signed-in user")
+        sub needsTokenValidation_signedIn()
+            m.assertTrue(needsTokenValidation("alice"))
+        end sub
+
+        @describe("registry round trip")
+
+        @it("reads back what was written to the same section, for anonymous and signed-in")
+        sub registry_sameSectionRoundTrip()
+            for each section in ["$default$", "alice"]
+                registry_write("playback.lowLatency", "true", section)
+                m.assertEqual(registry_read("playback.lowLatency", section), "true")
+                registry_delete("playback.lowLatency", section)
+                m.assertInvalid(registry_read("playback.lowLatency", section))
+            end for
+        end sub
+
+        @it("keeps sections apart")
+        sub registry_sectionsIsolated()
+            registry_write("stitch.test", "a", "$default$")
+            m.assertInvalid(registry_read("stitch.test", "alice"))
+            registry_delete("stitch.test", "$default$")
+        end sub
+    end class
+end namespace
