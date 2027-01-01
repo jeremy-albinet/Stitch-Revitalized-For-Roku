@@ -119,8 +119,11 @@ sub onQualityChangeRequested()
     new_content.setFields(m.top.metadata[m.video.qualityChangeRequest]) ' Apply new quality fields
     m.top.content = new_content ' Update the main content node for VideoPlayer
     m.allowBreak = false
+    isLive = (m.top.contentRequested.contentType = "LIVE")
     exitPlayer() ' This will clean up the old video
-    playContent() ' This will play the new m.top.content
+    ' A VOD must resume where the viewer actually is, not at the last bookmark
+    ' pushed to Twitch: that is what the isRecovery resume path does.
+    playContent(not isLive)
     m.allowBreak = true
 end sub
 
@@ -184,8 +187,8 @@ sub playContent(isRecovery = false as boolean)
     ' Clean up existing video node and its observers
     if m.video <> invalid
         m.video.unobserveField("toggleChat")
-        m.video.unobserveField("QualityChangeRequestFlag") ' StitchVideo specific
-        m.video.unobserveField("qualityChangeRequest") ' StitchVideo specific
+        m.video.unobserveField("QualityChangeRequestFlag")
+        m.video.unobserveField("qualityChangeRequest")
         m.video.unobserveField("position")
         m.video.unobserveField("state")
         m.video.unobserveField("duration")
@@ -198,19 +201,19 @@ sub playContent(isRecovery = false as boolean)
     isLiveContent = (m.top.contentRequested.contentType = "LIVE")
     isClipContent = (m.top.contentRequested.contentType = "CLIP")
 
+    quality_options = []
+    if m.top.metadata <> invalid
+        for each quality_option in m.top.metadata
+            quality_options.push(quality_option.qualityID)
+        end for
+    end if
     if isLiveContent
-        quality_options = []
-        if m.top.metadata <> invalid
-            for each quality_option in m.top.metadata
-                quality_options.push(quality_option.qualityID)
-            end for
-        end if
         m.video = m.top.CreateChild("StitchVideo")
-        m.video.qualityOptions = quality_options
         ' StitchVideo will observe its own selectedQuality field
     else
         m.video = m.top.CreateChild("CustomVideo")
     end if
+    m.video.qualityOptions = quality_options
 
     httpAgent = CreateObject("roHttpAgent")
     httpAgent.setCertificatesFile("common:/certs/ca-bundle.crt")
@@ -252,9 +255,8 @@ sub playContent(isRecovery = false as boolean)
 
     ' Add observers to the new video node
     m.video.observeField("toggleChat", "onToggleChat")
-    if isLiveContent
-        m.video.observeField("QualityChangeRequestFlag", "onQualityChangeRequested") ' StitchVideo specific
-    else
+    m.video.observeField("QualityChangeRequestFlag", "onQualityChangeRequested")
+    if not isLiveContent
         m.video.observeField("back", "onVideoBack") ' CustomVideo specific
     end if
     m.video.observeField("position", "onPositionChanged")
@@ -411,9 +413,8 @@ sub exitPlayer()
 
     if m.video <> invalid
         m.video.unobserveField("toggleChat")
-        if m.video.isSubtype("StitchVideo")
-            m.video.unobserveField("QualityChangeRequestFlag")
-        else if m.video.isSubtype("CustomVideo")
+        m.video.unobserveField("QualityChangeRequestFlag")
+        if m.video.isSubtype("CustomVideo")
             m.video.unobserveField("back")
         end if
         m.video.unobserveField("position")

@@ -23,6 +23,7 @@ sub init()
     m.timeTravelGroup = m.top.findNode("timeTravelGroup")
     m.chatGroup = m.top.findNode("chatGroup")
     m.backGroup = m.top.findNode("backGroup")
+    m.qualityGroup = m.top.findNode("qualityGroup")
     m.controlButton = m.top.findNode("controlButton")
 
     ' Focus backgrounds
@@ -32,6 +33,11 @@ sub init()
     m.timeTravelFocus = m.top.findNode("timeTravelFocus")
     m.chatFocus = m.top.findNode("chatFocus")
     m.backFocus = m.top.findNode("backFocus")
+    m.qualityFocus = m.top.findNode("qualityFocus")
+
+    ' Quality dialog: created per show, presented via scene.dialog (Back closes
+    ' it natively). See showQualityDialog().
+    m.qualityDialog = invalid
 
     ' Time travel dialog
     m.timeTravelDialog = m.top.findNode("timeTravelDialog")
@@ -68,7 +74,7 @@ sub init()
     m.avatar = m.top.findNode("avatar")
 
     ' State variables
-    m.currentFocusedButton = 3 ' 0=back, 1=timetravel, 2=rewind, 3=play/pause, 4=fastforward, 5=chat
+    m.currentFocusedButton = 3 ' 0=back, 1=timetravel, 2=rewind, 3=play/pause, 4=fastforward, 5=chat, 6=quality
     m.isOverlayVisible = false
     m.isTimeTravelDialogOpen = false
     m.timeTravelFocusedField = 0 ' 0-5 for time fields, 6-7 for buttons
@@ -356,7 +362,7 @@ sub hideOverlay()
 end sub
 
 sub onFadeAway()
-    if not m.isTimeTravelDialogOpen
+    if not m.isTimeTravelDialogOpen and m.qualityDialog = invalid
         hideOverlay()
     end if
 end sub
@@ -391,8 +397,24 @@ sub focusButton(buttonIndex)
             m.fastForwardFocus.visible = true
         else if buttonIndex = 5 ' Chat
             m.chatFocus.visible = true
+        else if buttonIndex = 6 ' Quality
+            m.qualityFocus.visible = true
         end if
     end if
+end sub
+
+' Highest focusable button index: quality is only reachable when the player
+' was given more than one variant to pick from.
+function maxButtonIndex() as integer
+    if m.qualityGroup <> invalid and m.qualityGroup.visible then return 6
+    return 5
+end function
+
+sub onQualityOptionsChange()
+    if m.qualityGroup = invalid then return
+    hasOptions = (m.top.qualityOptions <> invalid and m.top.qualityOptions.count() > 1)
+    m.qualityGroup.visible = hasOptions
+    if not hasOptions and m.currentFocusedButton = 6 then focusButton(5)
 end sub
 
 sub clearAllButtonFocus()
@@ -402,6 +424,7 @@ sub clearAllButtonFocus()
     m.timeTravelFocus.visible = false
     m.chatFocus.visible = false
     m.backFocus.visible = false
+    m.qualityFocus.visible = false
 end sub
 
 sub executeButtonAction()
@@ -442,7 +465,68 @@ sub executeButtonAction()
         else if m.currentFocusedButton = 5 ' Chat
             m.top.toggleChat = true
             m.top.streamLayoutMode = (m.top.streamLayoutMode + 1) mod 3
+        else if m.currentFocusedButton = 6 ' Quality
+            showQualityDialog()
         end if
+    end if
+end sub
+
+sub showQualityDialog()
+    scene = m.top.getScene()
+    if scene = invalid or m.qualityDialog <> invalid then return
+    if m.top.qualityOptions = invalid or m.top.qualityOptions.count() = 0 then return
+
+    m.fadeAwayTimer.control = "stop"
+
+    dlg = createObject("roSGNode", "StandardMessageDialog")
+    dlg.title = "Please Choose Your Video Quality"
+    dlg.message = ["Choose video quality:"]
+    buttons = []
+    for each quality in m.top.qualityOptions
+        buttons.push(quality)
+    end for
+    buttons.push("Cancel")
+    dlg.buttons = buttons
+    dlg.observeFieldScoped("buttonSelected", "onQualityButtonSelect")
+    dlg.observeFieldScoped("wasClosed", "onQualityDialogClosed")
+    m.qualityDialog = dlg
+    scene.dialog = dlg
+end sub
+
+sub onQualityButtonSelect()
+    selectedIndex = m.qualityDialog.buttonSelected
+    totalButtons = m.qualityDialog.buttons.count()
+
+    closeQualityDialog()
+
+    ' Last button is Cancel: no change
+    if selectedIndex >= 0 and selectedIndex < totalButtons - 1 and selectedIndex < m.top.qualityOptions.count()
+        m.top.selectedQuality = m.top.qualityOptions[selectedIndex]
+        m.top.QualityChangeRequest = selectedIndex
+        m.top.QualityChangeRequestFlag = true
+    end if
+end sub
+
+' Back (or any close not via a button): no change
+sub onQualityDialogClosed()
+    closeQualityDialog()
+end sub
+
+' Idempotent: unobserve, dismiss the scene dialog, restore focus and overlay
+sub closeQualityDialog()
+    dlg = m.qualityDialog
+    if dlg = invalid then return
+    m.qualityDialog = invalid
+    dlg.unobserveFieldScoped("buttonSelected")
+    dlg.unobserveFieldScoped("wasClosed")
+    scene = m.top.getScene()
+    if scene <> invalid and scene.dialog <> invalid and scene.dialog.isSameNode(dlg) then scene.dialog = invalid
+
+    m.top.setFocus(true)
+    if m.isOverlayVisible
+        focusButton(m.currentFocusedButton)
+        m.fadeAwayTimer.control = "stop"
+        m.fadeAwayTimer.control = "start"
     end if
 end sub
 
@@ -882,7 +966,7 @@ function handleMainKeys(key) as boolean
             if m.currentFocusedButton > 0
                 focusButton(m.currentFocusedButton - 1)
             else
-                focusButton(5) ' Wrap to chat button
+                focusButton(maxButtonIndex()) ' Wrap to last button
             end if
         end if
         return true
@@ -896,7 +980,7 @@ function handleMainKeys(key) as boolean
             end if
         else
             ' Normal navigation
-            if m.currentFocusedButton < 5
+            if m.currentFocusedButton < maxButtonIndex()
                 focusButton(m.currentFocusedButton + 1)
             else
                 focusButton(0) ' Wrap to back button
@@ -970,6 +1054,7 @@ function handleTimeTravelKeys(key) as boolean
 end function
 
 sub onDestroy()
+    closeQualityDialog()
     if m.fadeAwayTimer <> invalid
         m.fadeAwayTimer.control = "stop"
         m.fadeAwayTimer.unobserveField("fire")
