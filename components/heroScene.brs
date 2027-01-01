@@ -181,6 +181,8 @@ end sub
 ' so a slow check for one profile can never clean up another.
 ' fromPicker: an expired profile picked by the user sends them back to the picker instead of an empty home.
 sub validateActiveUser(fromPicker as boolean)
+    ' Anonymous has no token; a 401 here would run cleanUserData() and wipe every saved setting.
+    if not needsTokenValidation(get_setting("active_user", "$default$")) then return
     m.validateOauthToken = destroyTask(m.validateOauthToken, "response")
     m.validatingFromPicker = fromPicker
     m.validatingUser = get_setting("active_user", "$default$")
