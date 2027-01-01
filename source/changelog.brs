@@ -3,6 +3,15 @@
 ' Versions are displayed in ascending order; multiple versions are shown when the user skipped an update.
 function getChangelog() as object
     return {
+        "3.4.0": [
+            "New: Low latency setting - stay about 12 seconds closer to the live broadcast. Turn it on in Settings, or from the Quality button while you watch",
+            "New: Pick the video quality on replays and clips, not just live streams",
+            "Improved: Add Profile and Switch Profile are now at the top of Settings",
+            "Fix: Russian and other Cyrillic stream titles and chat messages show properly instead of empty boxes",
+            "Fix: Watching while logged out no longer resets your settings",
+            "Fix: A stream that fails to start now recovers instead of showing a Stream Error",
+            "Fix: Changing quality on a replay keeps your place instead of jumping"
+        ],
         "3.3.0": [
             "New: Chat replays along with the video when you watch a VOD",
             "New: Muted parts of a VOD are marked in red on the progress bar",
