@@ -109,7 +109,12 @@ sub resumeLowLatencyAttempt(readyUrl as string, failure as string)
         m.lowLatencyUnavailable = true
         stopLowLatencyRelay()
     end if
+    ' playContent resets the reconnect counter, and a recovery caller has already
+    ' restored it once around the call that started the relay. Restore it again here
+    ' so the deferred start does not hand the attempt cap a fresh budget.
+    attempts = m.reconnectAttempts
     playContent(m.lowLatencyRecovery)
+    if m.lowLatencyRecovery then m.reconnectAttempts = attempts
 end sub
 
 ' Roku can report finished when a relayed playlist stops advancing. Unless

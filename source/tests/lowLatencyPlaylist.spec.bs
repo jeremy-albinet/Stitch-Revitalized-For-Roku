@@ -192,6 +192,32 @@ namespace tests
             m.assertTrue(body.InStr("#EXT-X-TARGETDURATION:2") >= 0)
         end sub
 
+        @it("holds the target duration steady once a longer segment has been seen")
+        sub media_targetHeld()
+            state = { anchor: -1& }
+            long = ["#EXTM3U", "#EXT-X-TARGETDURATION:2", "#EXT-X-MEDIA-SEQUENCE:100"]
+            for i = 100 to 104
+                seconds = "2.000"
+                if i = 102 then seconds = "6.000"
+                long.Push("#EXTINF:" + seconds + ",live")
+                long.Push("https://seg.example/" + i.ToStr() + ".ts")
+            end for
+            body = lowLatencyMedia(m.lf(long), state, 5, 15)
+            m.assertTrue(body.InStr("#EXT-X-TARGETDURATION:6") >= 0)
+            ' The 6s segment slides out of the window; the tag must not shrink.
+            body = lowLatencyMedia(m.media(110, 5), state, 3, 15)
+            m.assertTrue(body.InStr("#EXT-X-TARGETDURATION:6") >= 0)
+        end sub
+
+        @it("refuses a relative EXT-X-MAP URI and keeps an absolute one")
+        sub media_mapUri()
+            relative = ["#EXT-X-MAP:URI=" + chr(34) + "init.mp4" + chr(34)]
+            m.assertInvalid(lowLatencyMedia(m.media(100, 5, relative), { anchor: -1& }, 3, 15))
+            absolute = ["#EXT-X-MAP:URI=" + chr(34) + "https://seg.example/init.mp4" + chr(34)]
+            body = lowLatencyMedia(m.media(100, 5, absolute), { anchor: -1& }, 3, 15)
+            m.assertTrue(body.InStr("https://seg.example/init.mp4") >= 0)
+        end sub
+
         @it("counts trimmed discontinuities and keeps ad cues")
         sub media_discontinuityAndDateRange()
             lines = ["#EXTM3U", "#EXT-X-TARGETDURATION:2", "#EXT-X-MEDIA-SEQUENCE:100", "#EXT-X-DATERANGE:ID=" + chr(34) + "ad" + chr(34) + ",CLASS=" + chr(34) + "twitch-stitched-ad" + chr(34)]

@@ -120,6 +120,9 @@ function lowLatencyMedia(text as dynamic, state as object, startCount as integer
         else if line.Left(17) = "#EXT-X-BYTERANGE:" or line.Left(11) = "#EXT-X-KEY:"
             return invalid
         else if line.Left(11) = "#EXT-X-MAP:"
+            ' Only an absolute https URI: a relative one resolves against the relay,
+            ' which has no route for it, and the init segment would 404.
+            if line.InStr(Chr(34) + "https://") < 0 then return invalid
             map = line
             block.Push(line)
         else if blocks.Count() = 0 and block.Count() = 0 and not lowLatencySegmentTag(line)
@@ -141,11 +144,19 @@ function lowLatencyMedia(text as dynamic, state as object, startCount as integer
     if total - start > maxCount then start = total - maxCount
     if start < 0 then start = 0
     if anchor < 0 then state.anchor = sequence + start
+    ' EXT-X-TARGETDURATION must not change for a playlist URL (RFC 8216 4.3.3.1), but the
+    ' kept window changes every refresh. Hold the first value, raising it only if a longer
+    ' segment turns up, since the tag may never be smaller than a segment it covers.
     target = 1
     for index = start to total - 1
         rounded = Int(Val(blocks[index].duration) + 0.5)
         if rounded > target then target = rounded
     end for
+    if state.target = invalid or target > state.target
+        state.target = target
+    else
+        target = state.target
+    end if
     for index = 0 to start
         for each line in blocks[index].lines
             if line = "#EXT-X-DISCONTINUITY" then discontinuities += 1
