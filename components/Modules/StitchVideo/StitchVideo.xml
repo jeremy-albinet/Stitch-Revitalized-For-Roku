@@ -37,6 +37,10 @@
         <!-- True while playing through the lower-latency relay (set by VideoPlayer). The relay
              already serves the newest segments, so the startup live-edge seek is skipped. -->
         <field id="lowLatency" type="bool" value="false" />
+        <!-- Set by the in-player toggle after it writes playback.lowLatency: VideoPlayer
+             restarts playback so the relay starts or stops. alwaysNotify so a second
+             toggle in one session still fires. -->
+        <field id="lowLatencyToggled" type="bool" value="false" alwaysNotify="true" />
 
     </interface>
     

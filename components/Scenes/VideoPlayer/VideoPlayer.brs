@@ -159,6 +159,20 @@ sub onQualityChangeRequested()
     m.allowBreak = true
 end sub
 
+' The in-player Lower latency row has already written playback.lowLatency. The link is
+' unchanged; only the play path differs, so restart on it and let prepareLowLatencyPlayback
+' start or skip the relay. isRecovery stays false: this is a user action, like a quality
+' change. Clearing m.lowLatencyUnavailable gives a relay that failed earlier a fresh try.
+sub onLowLatencyToggled(event as object)
+    if event.getData() <> true or m.video = invalid then return
+    m.video.lowLatencyToggled = false
+    m.allowBreak = false
+    exitPlayer()
+    m.lowLatencyUnavailable = false
+    playContent(false)
+    m.allowBreak = true
+end sub
+
 function FormatSeconds(seconds as integer) as string
     if seconds < 10
         return "0" + seconds.toStr()
@@ -227,6 +241,7 @@ sub playContent(isRecovery = false as boolean, resumeOverride = -1 as integer)
     if m.video <> invalid
         m.video.unobserveField("toggleChat")
         m.video.unobserveField("QualityChangeRequestFlag")
+        m.video.unobserveField("lowLatencyToggled")
         m.video.unobserveField("qualityChangeRequest")
         m.video.unobserveField("position")
         m.video.unobserveField("state")
@@ -299,6 +314,7 @@ sub playContent(isRecovery = false as boolean, resumeOverride = -1 as integer)
     ' Add observers to the new video node
     m.video.observeField("toggleChat", "onToggleChat")
     m.video.observeField("QualityChangeRequestFlag", "onQualityChangeRequested")
+    if isLiveContent then m.video.observeField("lowLatencyToggled", "onLowLatencyToggled")
     if not isLiveContent
         m.video.observeField("back", "onVideoBack") ' CustomVideo specific
     end if
@@ -465,6 +481,9 @@ sub exitPlayer()
     if m.video <> invalid
         m.video.unobserveField("toggleChat")
         m.video.unobserveField("QualityChangeRequestFlag")
+        if m.video.isSubtype("StitchVideo")
+            m.video.unobserveField("lowLatencyToggled")
+        end if
         if m.video.isSubtype("CustomVideo")
             m.video.unobserveField("back")
         end if
