@@ -114,16 +114,34 @@ sub initChat()
 end sub
 
 sub onQualityChangeRequested()
+    if m.top.metadata = invalid or m.video = invalid then return
+    requestedIndex = m.video.qualityChangeRequest
+    if requestedIndex < 0 or requestedIndex >= m.top.metadata.count() then return
+
+    isLive = (m.top.contentRequested.contentType = "LIVE")
+    previousContent = m.top.content
+    ' Where the viewer actually is, read before the player is torn down.
+    resumeOverride = -1
+    if not isLive then resumeOverride = Int(m.video.position)
+
     new_content = CreateObject("roSGNode", "TwitchContentNode")
     new_content.setFields(m.top.contentRequested.getFields()) ' Preserve original request fields
-    new_content.setFields(m.top.metadata[m.video.qualityChangeRequest]) ' Apply new quality fields
+    new_content.setFields(m.top.metadata[requestedIndex]) ' Apply new quality fields
+    ' The metadata entry carries StreamUrls but no `url`; mirror what
+    ' GetTwitchContent does when it first builds the content node.
+    selected = m.top.metadata[requestedIndex]
+    if selected.StreamUrls <> invalid and selected.StreamUrls.count() > 0
+        new_content.url = selected.StreamUrls[0]
+    end if
+    ' Muted ranges belong to the VOD, not to the variant, and are not in metadata.
+    if previousContent <> invalid and previousContent.mutedSegments <> invalid
+        new_content.mutedSegments = previousContent.mutedSegments
+    end if
+
     m.top.content = new_content ' Update the main content node for VideoPlayer
     m.allowBreak = false
-    isLive = (m.top.contentRequested.contentType = "LIVE")
     exitPlayer() ' This will clean up the old video
-    ' A VOD must resume where the viewer actually is, not at the last bookmark
-    ' pushed to Twitch: that is what the isRecovery resume path does.
-    playContent(not isLive)
+    playContent(false, resumeOverride)
     m.allowBreak = true
 end sub
 
@@ -141,7 +159,11 @@ end function
 ' live edge after a stall — which would shrink buffer headroom and feed the
 ' next stall. User-initiated entry points (first open, re-open, quality
 ' change) leave isRecovery=false so they get the low-latency seek.
-sub playContent(isRecovery = false as boolean)
+' resumeSeconds: when >= 0, start a VOD/clip at exactly this position instead
+' of working one out from bookmarks. A quality switch passes the position the
+' viewer was actually at, which the bookmark logic cannot express: it only ever
+' moves the resume point forward, so a viewer who rewound would jump ahead.
+sub playContent(isRecovery = false as boolean, resumeOverride = -1 as integer)
     ' Reset reconnect/watchdog state on every (re)start so stale values
     ' from a prior playback session don't cause false triggers.
     m.isExiting = false
@@ -354,6 +376,8 @@ sub playContent(isRecovery = false as boolean)
             if isRecovery and m.lastVodId = m.video.video_id and m.lastVodPosition > resumeSeconds
                 resumeSeconds = m.lastVodPosition
             end if
+            ' An explicit position wins over everything above, including 0.
+            if resumeOverride >= 0 then resumeSeconds = resumeOverride
             if resumeSeconds > 0
                 contentNodeToPlay.PlayStart = resumeSeconds
             end if

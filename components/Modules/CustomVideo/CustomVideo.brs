@@ -513,7 +513,7 @@ sub onQualityDialogClosed()
 end sub
 
 ' Idempotent: unobserve, dismiss the scene dialog, restore focus and overlay
-sub closeQualityDialog()
+sub closeQualityDialog(restoreFocus = true as boolean)
     dlg = m.qualityDialog
     if dlg = invalid then return
     m.qualityDialog = invalid
@@ -521,6 +521,10 @@ sub closeQualityDialog()
     dlg.unobserveFieldScoped("wasClosed")
     scene = m.top.getScene()
     if scene <> invalid and scene.dialog <> invalid and scene.dialog.isSameNode(dlg) then scene.dialog = invalid
+
+    ' During teardown there is nothing left to focus and the fade timer is
+    ' about to be stopped: only dismiss the dialog.
+    if not restoreFocus then return
 
     m.top.setFocus(true)
     if m.isOverlayVisible
@@ -1054,7 +1058,7 @@ function handleTimeTravelKeys(key) as boolean
 end function
 
 sub onDestroy()
-    closeQualityDialog()
+    closeQualityDialog(false)
     if m.fadeAwayTimer <> invalid
         m.fadeAwayTimer.control = "stop"
         m.fadeAwayTimer.unobserveField("fire")
