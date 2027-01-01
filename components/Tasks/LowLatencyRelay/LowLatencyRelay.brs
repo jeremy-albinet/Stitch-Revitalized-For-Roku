@@ -12,6 +12,7 @@ sub runRelay()
     m.top.ObserveField("stopRequested", m.port)
     m.stopped = false
     m.startCount = m.top.startCount
+    m.firstPort = m.top.firstPort
     m.maxCount = m.top.maxCount
     m.state = { anchor: -1& }
     m.variants = invalid
@@ -88,7 +89,10 @@ end function
 
 ' A closed relay's port can linger briefly, so a few neighbours are tried.
 function relayListen() as integer
-    for listenPort = 49380 to 49389
+    first = m.firstPort
+    if first < 49380 or first > 49389 then first = 49380
+    for offset = 0 to 9
+        listenPort = 49380 + ((first - 49380 + offset) mod 10)
         address = CreateObject("roSocketAddress")
         listener = CreateObject("roStreamSocket")
         if address.SetAddress("127.0.0.1:" + listenPort.ToStr()) and listener <> invalid
