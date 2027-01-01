@@ -4,6 +4,11 @@ function startsWith(s as string, prefix as string) as boolean
     return s.Left(prefix.Len()) = prefix
 end function
 
+' True when a live request has been open longer than limitSec (liveSince is uptime seconds at its start).
+function liveConnStalled(c as object, nowSec as float, limitSec as float) as boolean
+    return c.liveSince <> invalid and nowSec - c.liveSince > limitSec
+end function
+
 function parseQuery(path as string) as object
     q = {}
     i = path.InStr("?")

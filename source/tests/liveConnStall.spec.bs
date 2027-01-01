@@ -1,0 +1,32 @@
+import "pkg:/components/Tasks/DemuxServer/DemuxHls.brs"
+
+namespace tests
+
+    @suite("liveConnStalled")
+    class LiveConnStalledTests extends rooibos.BaseTestSuite
+
+        @describe("liveConnStalled")
+
+        @it("is false for a request that is not a live list")
+        sub notLive()
+            m.assertFalse(liveConnStalled({ id: "1" }, 1000.0, 6.0))
+        end sub
+
+        @it("is false inside the budget")
+        sub insideBudget()
+            m.assertFalse(liveConnStalled({ liveSince: 100.0 }, 105.5, 6.0))
+        end sub
+
+        @it("is false exactly at the budget")
+        sub atBudget()
+            m.assertFalse(liveConnStalled({ liveSince: 100.0 }, 106.0, 6.0))
+        end sub
+
+        @it("is true once the budget is passed")
+        sub pastBudget()
+            m.assertTrue(liveConnStalled({ liveSince: 100.0 }, 106.5, 6.0))
+        end sub
+
+    end class
+
+end namespace

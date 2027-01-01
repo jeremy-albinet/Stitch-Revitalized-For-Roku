@@ -191,6 +191,10 @@ sub playContent(isRecovery = false as boolean)
         m.video.unobserveField("duration")
         m.video.unobserveField("back") ' CustomVideo specific
 
+        ' Release the media player before the next node plays: a node left in state=error keeps it,
+        ' and the new one then fails with code -5 "only one playing instance supported".
+        m.video.control = "stop"
+        m.video.content = invalid
         m.top.removeChild(m.video)
         m.video = invalid
     end if
