@@ -1,4 +1,5 @@
 sub handleContent()
+    resetLowLatencyPlayback()
     m.PlayVideo = CreateObject("roSGNode", "GetTwitchContent")
     m.PlayVideo.observeField("response", "OnResponse")
     m.PlayVideo.contentRequested = m.top.contentRequested.getFields()
@@ -14,6 +15,7 @@ sub handleItemSelected()
     if selectedRow = invalid then return
     selectedItem = selectedRow.getChild(m.rowlist.rowItemSelected[1])
     if selectedItem = invalid then return
+    resetLowLatencyPlayback()
     m.PlayVideo = CreateObject("roSGNode", "GetTwitchContent")
     m.PlayVideo.observeField("response", "OnResponse")
     m.PlayVideo.contentRequested = selectedItem.getFields()
@@ -24,6 +26,13 @@ end sub
 sub onResponse()
     ' Back was pressed while the stream was still loading: don't start playback on an exiting player.
     if m.isExiting = true then return
+    ' The response field notifies on every write to the node, so playContent changing it
+    ' re-fires this observer. Each response node is handled once.
+    response = m.PlayVideo.response
+    if response <> invalid
+        if m.handledResponse <> invalid and m.handledResponse.isSameNode(response) then return
+        m.handledResponse = response
+    end if
     ' Twitch returned no stream (it ended, or the request failed): return to the previous page.
     if m.PlayVideo.response = invalid
         ? getLogTimestamp(); " [VideoPlayer] No stream from Twitch for "; m.top.contentRequested?.streamerLogin; ", going back"
@@ -191,6 +200,9 @@ sub playContent(isRecovery = false as boolean, resumeOverride = -1 as integer)
     m.playbackInitTime = CreateObject("roTimeSpan")
     m.playbackInitTime.Mark()
 
+    ' Opt-in lower latency: wait for the relay's local URL, then re-enter here.
+    if prepareLowLatencyPlayback(isRecovery) then return
+
     ' Only run user-facing side effects on user-initiated plays — internal
     ' reconnects (m.allowBreak = false) must not re-add the stream to the
     ' recently-watched history.
@@ -310,6 +322,11 @@ sub playContent(isRecovery = false as boolean, resumeOverride = -1 as integer)
     end if
 
     contentNodeToPlay = m.top.content ' This is the TwitchContentNode
+    lowLatency = false
+    if isLiveContent and m.lowLatencyReadyUrl <> ""
+        contentNodeToPlay = lowLatencyContent(contentNodeToPlay)
+        lowLatency = true
+    end if
     if contentNodeToPlay <> invalid
         if isLiveContent
             contentNodeToPlay.ignoreStreamErrors = false ' Important for HLS error reporting
@@ -388,6 +405,7 @@ sub playContent(isRecovery = false as boolean, resumeOverride = -1 as integer)
             end if
         end if
 
+        if isLiveContent then m.video.lowLatency = lowLatency
         m.video.content = contentNodeToPlay
         if not isLiveContent then m.video.mutedSegments = contentNodeToPlay.mutedSegments
 
@@ -460,6 +478,7 @@ sub exitPlayer()
 
     m.PlayerTask = destroyTask(m.PlayerTask, "state")
     m.liveCheckTask = destroyTask(m.liveCheckTask, "response")
+    stopLowLatencyRelay()
     if m.splitter <> invalid
         m.splitter.unobserveField("ready")
         m.splitter.unobserveField("state")
@@ -490,6 +509,7 @@ sub init()
         m.chatWindow.observeField("visible", "onChatVisibilityChange")
     end if
     m.allowBreak = true ' Default to allowing break unless in quality change
+    initLowLatencyPlayback()
 
     ' Initialize error handler
     m.errorHandler = CreateObject("roSGNode", "VideoErrorHandler")
@@ -673,7 +693,11 @@ sub onVideoStateChange()
         end if
     end if
 
-    if m.video.state = "finished" and m.allowBreak
+    if m.video.state = "finished" and m.allowBreak and lowLatencyFinishedEarly()
+        ' The relayed playlist stopped advancing: reconnect, and play direct this time.
+        m.lowLatencyUnavailable = true
+        beginLiveReconnect("relay_finished")
+    else if m.video.state = "finished" and m.allowBreak
         exitPlayer()
     else if m.video.state = "error"
         ' Log the raw error immediately for debugging visibility

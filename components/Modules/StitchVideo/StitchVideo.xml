@@ -34,6 +34,9 @@
              User-initiated paths (first open, re-open from home/channel page,
              quality change) leave this false so they get the low-latency seek. -->
         <field id="suppressStartupSeek" type="bool" value="false" />
+        <!-- True while playing through the lower-latency relay (set by VideoPlayer). The relay
+             already serves the newest segments, so the startup live-edge seek is skipped. -->
+        <field id="lowLatency" type="bool" value="false" />
 
     </interface>
     

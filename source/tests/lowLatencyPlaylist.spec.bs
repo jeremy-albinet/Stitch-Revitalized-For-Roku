@@ -1,0 +1,398 @@
+import "pkg:/components/Tasks/DemuxServer/DemuxHls.brs"
+
+namespace tests
+
+    @suite("lowLatencyPlaylist")
+    class LowLatencyPlaylistTests extends rooibos.BaseTestSuite
+
+        private base = "https://video.example/hls/abc/index.m3u8?sig=1"
+
+        private function lf(lines as object) as string
+            return lines.Join(chr(10)) + chr(10)
+        end function
+
+        ' Media playlist with sequence numbers first..first+count-1 and a 2s segment each.
+        private function media(first as integer, count as integer, extra = [] as object) as string
+            lines = ["#EXTM3U", "#EXT-X-VERSION:3", "#EXT-X-TARGETDURATION:2", "#EXT-X-MEDIA-SEQUENCE:" + first.ToStr()]
+            lines.Append(extra)
+            for i = first to first + count - 1
+                lines.Push("#EXTINF:2.000,live")
+                lines.Push("https://seg.example/" + i.ToStr() + ".ts")
+            end for
+            return m.lf(lines)
+        end function
+
+        private function segments(body as string) as object
+            result = []
+            for each raw in body.Split(chr(10))
+                line = raw.Trim()
+                if line.Left(8) = "https://" then result.Push(line)
+            end for
+            return result
+        end function
+
+        private function sequenceOf(body as string) as integer
+            for each raw in body.Split(chr(10))
+                if raw.Left(22) = "#EXT-X-MEDIA-SEQUENCE:" then return raw.Mid(22).ToInt()
+            end for
+            return -1
+        end function
+
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        @describe("lowLatencyMaster")
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        @it("rewrites variant URIs to relay paths and keeps the originals")
+        sub master_rewrite()
+            text = m.lf(["#EXTM3U", "#EXT-X-STREAM-INF:BANDWIDTH=1000,RESOLUTION=1280x720", "https://v.example/720p/index.m3u8", "#EXT-X-STREAM-INF:BANDWIDTH=500", "/160p/index.m3u8"])
+            result = lowLatencyMaster(text, m.base)
+            m.assertNotInvalid(result)
+            m.assertEqual(result.variants.Count(), 2)
+            m.assertEqual(result.variants[0], "https://v.example/720p/index.m3u8")
+            m.assertEqual(result.variants[1], "https://video.example/160p/index.m3u8")
+            m.assertTrue(result.text.InStr("/v/0.m3u8") >= 0)
+            m.assertTrue(result.text.InStr("/v/1.m3u8") >= 0)
+            m.assertEqual(result.text.InStr("https://"), -1)
+        end sub
+
+        @it("drops I-frame variants")
+        sub master_dropsIFrame()
+            text = m.lf(["#EXTM3U", "#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=1,URI=" + chr(34) + "https://v.example/i.m3u8" + chr(34), "#EXT-X-STREAM-INF:BANDWIDTH=1000", "https://v.example/a.m3u8"])
+            result = lowLatencyMaster(text, m.base)
+            m.assertNotInvalid(result)
+            m.assertEqual(result.text.InStr("I-FRAME"), -1)
+        end sub
+
+        @it("refuses a rendition with its own URI (separate audio)")
+        sub master_refusesSeparateAudio()
+            text = m.lf(["#EXTM3U", "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=" + chr(34) + "a" + chr(34) + ",URI=" + chr(34) + "https://v.example/audio.m3u8" + chr(34), "#EXT-X-STREAM-INF:BANDWIDTH=1000,AUDIO=" + chr(34) + "a" + chr(34), "https://v.example/a.m3u8"])
+            m.assertInvalid(lowLatencyMaster(text, m.base))
+        end sub
+
+        @it("keeps a rendition without its own URI")
+        sub master_keepsMuxedRendition()
+            text = m.lf(["#EXTM3U", "#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID=" + chr(34) + "v" + chr(34) + ",NAME=" + chr(34) + "720p" + chr(34), "#EXT-X-STREAM-INF:BANDWIDTH=1000", "https://v.example/a.m3u8"])
+            m.assertNotInvalid(lowLatencyMaster(text, m.base))
+        end sub
+
+        @it("refuses a missing header, a dangling variant tag and a URI without a tag")
+        sub master_refusesMalformed()
+            m.assertInvalid(lowLatencyMaster("not a playlist", m.base))
+            m.assertInvalid(lowLatencyMaster(m.lf(["#EXTM3U", "#EXT-X-STREAM-INF:BANDWIDTH=1"]), m.base))
+            m.assertInvalid(lowLatencyMaster(m.lf(["#EXTM3U", "https://v.example/a.m3u8"]), m.base))
+            m.assertInvalid(lowLatencyMaster(invalid, m.base))
+        end sub
+
+        @it("refuses a plain http variant")
+        sub master_refusesHttp()
+            text = m.lf(["#EXTM3U", "#EXT-X-STREAM-INF:BANDWIDTH=1", "http://v.example/a.m3u8"])
+            m.assertInvalid(lowLatencyMaster(text, m.base))
+        end sub
+
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        @describe("lowLatencyResolve")
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        @it("keeps an absolute https URL")
+        sub resolve_absolute()
+            m.assertEqual(lowLatencyResolve(m.base, "https://other.example/x.m3u8"), "https://other.example/x.m3u8")
+        end sub
+
+        @it("resolves a root-relative path against the origin")
+        sub resolve_rootRelative()
+            m.assertEqual(lowLatencyResolve(m.base, "/x/y.m3u8"), "https://video.example/x/y.m3u8")
+        end sub
+
+        @it("resolves a relative path against the base directory")
+        sub resolve_relative()
+            m.assertEqual(lowLatencyResolve(m.base, "y.m3u8"), "https://video.example/hls/abc/y.m3u8")
+        end sub
+
+        @it("refuses http, protocol-relative and unsafe references")
+        sub resolve_refused()
+            m.assertEqual(lowLatencyResolve(m.base, "http://video.example/y.m3u8"), "")
+            m.assertEqual(lowLatencyResolve(m.base, "//video.example/y.m3u8"), "")
+            m.assertEqual(lowLatencyResolve(m.base, "https://video.example/a b.m3u8"), "")
+            m.assertEqual(lowLatencyResolve("http://video.example/a.m3u8", "y.m3u8"), "")
+        end sub
+
+        @it("accepts a loopback reference only from a loopback base")
+        sub resolve_loopback()
+            loop = "http://127.0.0.1:5757/live?u=x&k=1"
+            m.assertEqual(lowLatencyResolve(loop, "http://127.0.0.1:5757/v/a.m3u8"), "http://127.0.0.1:5757/v/a.m3u8")
+            m.assertEqual(lowLatencyResolve(loop, "/v/a.m3u8"), "http://127.0.0.1:5757/v/a.m3u8")
+            m.assertEqual(lowLatencyResolve(loop, "https://v.example/a.m3u8"), "https://v.example/a.m3u8")
+            m.assertEqual(lowLatencyResolve(m.base, "http://127.0.0.1:5757/v/a.m3u8"), "")
+        end sub
+
+        @it("refuses every other http host, even one that starts like loopback")
+        sub resolve_notLoopback()
+            loop = "http://127.0.0.1:5757/live?u=x&k=1"
+            m.assertEqual(lowLatencyResolve(loop, "http://evil.example/a.m3u8"), "")
+            m.assertEqual(lowLatencyResolve(loop, "http://127.0.0.1.evil.example:80/a.m3u8"), "")
+            m.assertEqual(lowLatencyResolve(loop, "http://127.0.0.1:80@evil.example/a.m3u8"), "")
+            m.assertEqual(lowLatencyResolve(loop, "http://localhost:5757/a.m3u8"), "")
+            m.assertFalse(lowLatencyLoopback("http://127.0.0.1:5757"))
+            m.assertFalse(lowLatencyLoopback("http://10.0.0.1:5757/live"))
+            m.assertFalse(lowLatencyLoopback("https://127.0.0.1:5757/live"))
+            m.assertTrue(lowLatencyLoopback("http://127.0.0.1:5757/live?u=x"))
+        end sub
+
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        @describe("lowLatencyMedia")
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        @it("starts with the newest startCount segments")
+        sub media_newestAtStart()
+            state = { anchor: -1& }
+            body = lowLatencyMedia(m.media(100, 10), state, 3, 15)
+            m.assertNotInvalid(body)
+            segs = m.segments(body)
+            m.assertEqual(segs.Count(), 3)
+            m.assertEqual(segs[0], "https://seg.example/107.ts")
+            m.assertEqual(segs[2], "https://seg.example/109.ts")
+            m.assertEqual(m.sequenceOf(body), 107)
+            m.assertEqual(state.anchor, 107&)
+        end sub
+
+        @it("holds the anchor and grows up to maxCount as the live edge moves")
+        sub media_anchorHeldAndGrows()
+            state = { anchor: -1& }
+            lowLatencyMedia(m.media(100, 10), state, 3, 15)
+            body = lowLatencyMedia(m.media(101, 10), state, 3, 15)
+            m.assertEqual(m.sequenceOf(body), 107)
+            m.assertEqual(m.segments(body).Count(), 4)
+            body = lowLatencyMedia(m.media(105, 10), state, 3, 15)
+            m.assertEqual(m.sequenceOf(body), 107)
+            m.assertEqual(m.segments(body).Count(), 8)
+        end sub
+
+        @it("slides the window once it reaches maxCount")
+        sub media_slidesAtMax()
+            state = { anchor: 107& }
+            body = lowLatencyMedia(m.media(110, 20), state, 3, 15)
+            m.assertEqual(m.segments(body).Count(), 15)
+            m.assertEqual(m.sequenceOf(body), 115)
+        end sub
+
+        @it("restarts at the oldest segment when the anchor fell off the playlist")
+        sub media_anchorExpired()
+            state = { anchor: 50& }
+            body = lowLatencyMedia(m.media(100, 10), state, 3, 15)
+            m.assertEqual(m.sequenceOf(body), 100)
+            m.assertEqual(m.segments(body).Count(), 10)
+        end sub
+
+        @it("rewrites the target duration and drops Twitch prefetch tags")
+        sub media_targetAndPrefetch()
+            state = { anchor: -1& }
+            body = lowLatencyMedia(m.media(100, 10, ["#EXT-X-TWITCH-PREFETCH:https://seg.example/110.ts"]), state, 3, 15)
+            m.assertEqual(body.InStr("#EXT-X-TWITCH-PREFETCH"), -1)
+            m.assertEqual(body.InStr("110.ts"), -1)
+            m.assertTrue(body.InStr("#EXT-X-TARGETDURATION:2") >= 0)
+        end sub
+
+        @it("counts trimmed discontinuities and keeps ad cues")
+        sub media_discontinuityAndDateRange()
+            lines = ["#EXTM3U", "#EXT-X-TARGETDURATION:2", "#EXT-X-MEDIA-SEQUENCE:100", "#EXT-X-DATERANGE:ID=" + chr(34) + "ad" + chr(34) + ",CLASS=" + chr(34) + "twitch-stitched-ad" + chr(34)]
+            for i = 100 to 109
+                if i = 102 then lines.Push("#EXT-X-DISCONTINUITY")
+                lines.Push("#EXTINF:2.000,live")
+                lines.Push("https://seg.example/" + i.ToStr() + ".ts")
+            end for
+            body = lowLatencyMedia(m.lf(lines), { anchor: -1& }, 3, 15)
+            m.assertTrue(body.InStr("#EXT-X-DISCONTINUITY-SEQUENCE:1") >= 0)
+            m.assertEqual(body.InStr("#EXT-X-DISCONTINUITY" + chr(10)), -1)
+            m.assertTrue(body.InStr("#EXT-X-DATERANGE:") >= 0)
+        end sub
+
+        @it("keeps ENDLIST so the end of the stream is visible")
+        sub media_endlist()
+            text = m.media(100, 5) + "#EXT-X-ENDLIST" + chr(10)
+            body = lowLatencyMedia(text, { anchor: -1& }, 3, 15)
+            m.assertTrue(body.InStr("#EXT-X-ENDLIST") >= 0)
+        end sub
+
+        @it("refuses byte ranges, keys, http segments and a missing sequence")
+        sub media_refuses()
+            state = { anchor: -1& }
+            m.assertInvalid(lowLatencyMedia(m.media(100, 5, ["#EXT-X-KEY:METHOD=AES-128,URI=" + chr(34) + "k" + chr(34)]), state, 3, 15))
+            m.assertInvalid(lowLatencyMedia(m.media(100, 5, ["#EXT-X-BYTERANGE:100@0"]), state, 3, 15))
+            m.assertInvalid(lowLatencyMedia(m.media(100, 5).Replace("https://seg", "http://seg"), state, 3, 15))
+            m.assertInvalid(lowLatencyMedia(m.media(100, 5).Replace("#EXT-X-MEDIA-SEQUENCE:100", ""), state, 3, 15))
+            m.assertInvalid(lowLatencyMedia("garbage", state, 3, 15))
+        end sub
+
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        @describe("lowLatencyMedia discontinuity sequence behind the ad fix")
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        ' Number of every piece as a player derives it (RFC 8216 4.3.3.3): the sequence tag, plus every break up to and including the piece.
+        private function epochs(body as string) as object
+            result = {}
+            dsn = 0
+            breaks = 0
+            for each raw in body.Split(chr(10))
+                line = raw.Trim()
+                if line.Left(30) = "#EXT-X-DISCONTINUITY-SEQUENCE:"
+                    dsn = line.Mid(30).ToInt()
+                else if line = "#EXT-X-DISCONTINUITY"
+                    breaks += 1
+                else if line.Left(8) = "https://"
+                    result[line] = dsn + breaks
+                end if
+            end for
+            return result
+        end function
+
+        private function dsnOf(body as string) as integer
+            for each raw in body.Split(chr(10))
+                if raw.Left(30) = "#EXT-X-DISCONTINUITY-SEQUENCE:" then return raw.Mid(30).ToInt()
+            end for
+            return 0
+        end function
+
+        ' Twitch list: sequence first, count pieces, a break before each piece number in breakAt, optional sequence tag.
+        private function twitch(first as integer, count as integer, breakAt = [] as object, dsn = -1 as integer) as string
+            lines = ["#EXTM3U", "#EXT-X-TARGETDURATION:2", "#EXT-X-MEDIA-SEQUENCE:" + first.ToStr()]
+            if dsn >= 0 then lines.Push("#EXT-X-DISCONTINUITY-SEQUENCE:" + dsn.ToStr())
+            for i = first to first + count - 1
+                for each b in breakAt
+                    if b = i then lines.Push("#EXT-X-DISCONTINUITY")
+                end for
+                lines.Push("#EXTINF:2.000,live")
+                lines.Push("https://seg.example/" + i.ToStr() + ".ts")
+            end for
+            return m.lf(lines)
+        end function
+
+        ' Every piece the relay serves has the number the ad-fix list gave it. Returns the count compared.
+        private function sameNumbers(adFix as string, relayed as string) as integer
+            a = m.epochs(adFix)
+            r = m.epochs(relayed)
+            compared = 0
+            for each uri in r
+                m.assertTrue(a.DoesExist(uri), uri)
+                m.assertEqual(r[uri], a[uri], uri)
+                compared += 1
+            end for
+            return compared
+        end function
+
+        @it("counts a break trimmed off the top")
+        sub disc_trimmed()
+            list = m.twitch(100, 10, [102])
+            body = lowLatencyMedia(list, { anchor: -1& }, 3, 15)
+            m.assertEqual(m.dsnOf(body), 1)
+            m.assertEqual(m.sameNumbers(list, body), 3)
+        end sub
+
+        @it("counts a break on the first kept piece once, not twice")
+        sub disc_onFirstKept()
+            list = m.twitch(100, 10, [107])
+            body = lowLatencyMedia(list, { anchor: -1& }, 3, 15)
+            m.assertEqual(m.dsnOf(body), 1)
+            m.assertEqual(body.InStr("#EXT-X-DISCONTINUITY" + chr(10)), -1)
+            m.assertEqual(m.sameNumbers(list, body), 3)
+        end sub
+
+        @it("keeps a break inside the window and counts those before it")
+        sub disc_insideWindow()
+            list = m.twitch(100, 10, [101, 105, 108], 4)
+            body = lowLatencyMedia(list, { anchor: -1& }, 3, 15)
+            m.assertEqual(m.dsnOf(body), 6)
+            m.assertTrue(body.InStr("#EXT-X-DISCONTINUITY" + chr(10)) >= 0)
+            m.assertEqual(m.sameNumbers(list, body), 3)
+        end sub
+
+        @it("adds the upstream sequence tag to every trimmed break, several in a row")
+        sub disc_upstreamBase()
+            lines = ["#EXTM3U", "#EXT-X-MEDIA-SEQUENCE:100", "#EXT-X-DISCONTINUITY-SEQUENCE:7"]
+            for i = 100 to 109
+                if i = 103 or i = 106
+                    lines.Push("#EXT-X-DISCONTINUITY")
+                    lines.Push("#EXT-X-DISCONTINUITY")
+                end if
+                lines.Push("#EXTINF:2.000,live")
+                lines.Push("https://seg.example/" + i.ToStr() + ".ts")
+            end for
+            list = m.lf(lines)
+            body = lowLatencyMedia(list, { anchor: -1& }, 3, 15)
+            m.assertEqual(m.dsnOf(body), 11)
+            m.assertEqual(m.sameNumbers(list, body), 3)
+        end sub
+
+        @it("serves a number that matches the piece for the whole window as it grows and slides")
+        sub disc_growsAndSlides()
+            state = { anchor: -1& }
+            breaks = [102, 108, 113, 120]
+            previous = -1
+            for first = 100 to 118
+                ' A consistent upstream (the ad-fix server's): the tag counts breaks before the first piece.
+                dropped = 0
+                for each b in breaks
+                    if b < first then dropped += 1
+                end for
+                list = m.twitch(first, 10, breaks, dropped)
+                body = lowLatencyMedia(list, state, 3, 6)
+                m.sameNumbers(list, body)
+                dsn = m.dsnOf(body)
+                m.assertTrue(dsn >= previous, "dsn went back at " + first.ToStr())
+                previous = dsn
+            end for
+        end sub
+
+        @it("restarts from the oldest piece with the same numbers when the anchor fell off")
+        sub disc_anchorExpired()
+            state = { anchor: 50& }
+            list = m.twitch(100, 10, [100, 104])
+            body = lowLatencyMedia(list, state, 3, 15)
+            m.assertEqual(m.dsnOf(body), 1)
+            m.assertEqual(m.sameNumbers(list, body), 10)
+        end sub
+
+        ' The real chain: Twitch drops the ad's breaks without counting them, the ad-fix
+        ' server restores the count, and the relay trims. The player must see the number the
+        ' ad-fix server gave each piece, with no decrease, through the scroll-off.
+        @it("keeps the ad-fix numbers while an ad break scrolls off a trimmed window")
+        sub disc_throughAdFix()
+            store = newBreakStore()
+            state = { anchor: -1& }
+            previous = -1
+            ' Break at 103 and 106 (an ad), scrolling off the top as the list advances.
+            for first = 100 to 112
+                twitchList = m.twitch(first, 10, [103, 106])
+                adFix = keepBreakCount(twitchList, "session", store, "variant")
+                body = lowLatencyMedia(adFix, state, 3, 8)
+                m.assertNotInvalid(body)
+                m.assertTrue(m.sameNumbers(adFix, body) > 0)
+                dsn = m.dsnOf(body)
+                m.assertTrue(dsn >= previous, "dsn went back at " + first.ToStr())
+                previous = dsn
+            end for
+            ' Both breaks are behind the window and counted.
+            m.assertEqual(previous, 2)
+        end sub
+
+        @it("gives two quality variants of one session the same number for a piece")
+        sub disc_variantsAgree()
+            store = newBreakStore()
+            stateA = { anchor: -1& }
+            stateB = { anchor: -1& }
+            shared = {}
+            for first = 100 to 108
+                a = lowLatencyMedia(keepBreakCount(m.twitch(first, 10, [103]), "session", store, "a"), stateA, 3, 8)
+                b = lowLatencyMedia(keepBreakCount(m.twitch(first, 10, [103]), "session", store, "b"), stateB, 3, 8)
+                ea = m.epochs(a)
+                eb = m.epochs(b)
+                for each uri in ea
+                    if eb.DoesExist(uri) then m.assertEqual(ea[uri], eb[uri], uri)
+                    if shared.DoesExist(uri) then m.assertEqual(shared[uri], ea[uri], uri)
+                    shared[uri] = ea[uri]
+                end for
+            end for
+        end sub
+
+    end class
+
+end namespace
