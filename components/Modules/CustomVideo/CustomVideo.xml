@@ -20,6 +20,8 @@
         <field id="video_id" type="string" />
         <field id="video_type" type="string" />
         <field id="mutedSegments" type="array" onChange="drawMutedSegments" />
+        <field id="qualityOptions" type="array" onChange="onQualityOptionsChange" />
+        <field id="selectedQuality" type="string" value="" />
     </interface>
     <script type="text/brightscript" uri="CustomVideo.brs" />
     <script type="text/brightscript" uri="pkg:/source/utils/config.brs" />
@@ -234,6 +236,13 @@
                     <Rectangle id="chatBg" color="0x404040AA" width="60" height="48" />
                     <Rectangle id="chatFocus" color="0x9146FFFF" width="60" height="48" visible="false" />
                     <Poster uri="pkg:/images/messages.png" width="26" height="26" translation="[17,11]" />
+                </Group>
+
+                <!-- Quality Button (hidden until qualityOptions arrive) -->
+                <Group id="qualityGroup" translation="[1176,0]" visible="false">
+                    <Rectangle id="qualityBg" color="0x404040AA" width="60" height="48" />
+                    <Rectangle id="qualityFocus" color="0x9146FFFF" width="60" height="48" visible="false" />
+                    <Poster id="qualitySelectButton" uri="pkg:/images/icons/sliders.png" width="26" height="26" translation="[17,11]" />
                 </Group>
             </Group>
             
