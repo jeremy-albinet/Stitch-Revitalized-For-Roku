@@ -1,4 +1,4 @@
-' Lower live latency. Roku starts a live playlist at its first segment and
+' Low latency. Roku starts a live playlist at its first segment and
 ' ignores PlayStart (measured on a G204X), so the relay serves only Twitch's
 ' newest segments. Segment URLs stay Twitch's own. Twitch's low-latency
 ' prefetch segments download at broadcast speed; Roku then waits longer to

@@ -104,7 +104,7 @@ sub resumeLowLatencyAttempt(readyUrl as string, failure as string)
     if readyUrl <> ""
         m.lowLatencyReadyUrl = readyUrl
     else
-        ? getLogTimestamp(); " [VideoPlayer] Lower latency unavailable: "; failure; ", playing direct"
+        ? getLogTimestamp(); " [VideoPlayer] Low latency unavailable: "; failure; ", playing direct"
         ' A refused or failed relay will not be retried for this item.
         m.lowLatencyUnavailable = true
         stopLowLatencyRelay()

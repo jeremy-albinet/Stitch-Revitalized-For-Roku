@@ -159,7 +159,7 @@ sub onQualityChangeRequested()
     m.allowBreak = true
 end sub
 
-' The in-player Lower latency row has already written playback.lowLatency. The link is
+' The in-player Low latency row has already written playback.lowLatency. The link is
 ' unchanged; only the play path differs, so restart on it and let prepareLowLatencyPlayback
 ' start or skip the relay. isRecovery stays false: this is a user action, like a quality
 ' change. Clearing m.lowLatencyUnavailable gives a relay that failed earlier a fresh try.
@@ -214,7 +214,7 @@ sub playContent(isRecovery = false as boolean, resumeOverride = -1 as integer)
     m.playbackInitTime = CreateObject("roTimeSpan")
     m.playbackInitTime.Mark()
 
-    ' Opt-in lower latency: wait for the relay's local URL, then re-enter here.
+    ' Opt-in low latency: wait for the relay's local URL, then re-enter here.
     if prepareLowLatencyPlayback(isRecovery) then return
 
     ' Only run user-facing side effects on user-initiated plays — internal

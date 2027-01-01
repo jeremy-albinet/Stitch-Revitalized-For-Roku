@@ -380,7 +380,7 @@ sub onQualityButtonSelect()
 
     closeQualityDialog()
 
-    ' Buttons: one per quality, then Lower latency, then Cancel.
+    ' Buttons: one per quality, then Low latency, then Cancel.
     if selectedIndex >= 0 and selectedIndex < totalButtons - 1 and selectedIndex < qualityCount
         m.top.selectedQuality = m.top.qualityOptions[selectedIndex]
         m.top.QualityChangeRequest = selectedIndex
@@ -520,9 +520,9 @@ sub showQualityDialog()
         end for
     end if
     if lowLatencyIsOn()
-        buttons.push(tr("Lower latency: On"))
+        buttons.push(tr("Low latency: On"))
     else
-        buttons.push(tr("Lower latency: Off"))
+        buttons.push(tr("Low latency: Off"))
     end if
     buttons.push(tr("Cancel"))
     dlg.buttons = buttons
