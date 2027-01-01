@@ -193,6 +193,8 @@ sub onVideoStateChange()
         if m.top.suppressStartupSeek
             ? getLogTimestamp(); " [StitchVideo][seek] action=skip reason=recovery"
             m.startupSeekFired = true
+        else if m.top.lowLatency
+            m.startupSeekFired = true
         else
             startLiveEdgeStartupTimer()
         end if

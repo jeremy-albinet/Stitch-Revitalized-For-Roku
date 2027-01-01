@@ -28,6 +28,13 @@
         ]
     },
     {
+        "title": "Lower live latency",
+        "description": "Experimental. Try to stay closer to the live broadcast. May cause more buffering on some devices or connections. Takes effect when opening a stream.",
+        "settingName": "playback.lowLatency",
+        "type": "bool",
+        "default": "false"
+    },
+    {
         "title": "Enable Chat",
         "description": "Turn chat off to skip the chat connection and emote loading while watching. Takes effect the next time a stream opens.",
         "settingName": "chat.enabled",
