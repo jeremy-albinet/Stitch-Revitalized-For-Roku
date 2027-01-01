@@ -25,6 +25,8 @@ sub runServer()
     m.TIMEOUT_MS = 30000
     ' A live list is re-asked every couple of seconds, so a slow answer is useless: fail it fast.
     m.LIVE_TIMEOUT_MS = 4000
+    ' Whole budget for a live request, accept to last byte: the upstream limit plus 2 s to rewrite and send.
+    m.LIVE_CONN_SEC = 6
     m.lastBeat = -1
     m.ALLOWED_HOSTS = ["ttvnw.net", "twitch.tv", "twitchcdn.net", "cloudfront.net"]
 
@@ -46,9 +48,9 @@ sub runServer()
     m.top.ready = true
 
     while true
-        ' Wake every second while a download runs so the short live timeout is kept.
+        ' Wake every second while a download or connection is open so the short live timeouts are kept.
         waitMs = 5000
-        if m.xfers.Count() > 0 then waitMs = 1000
+        if m.xfers.Count() > 0 or m.conns.Count() > 0 then waitMs = 1000
         msg = wait(waitMs, m.port)
         beat = Int(uptime(0))
         if beat <> m.lastBeat
@@ -62,6 +64,7 @@ sub runServer()
             onUrlEvent(msg)
         end if
         dropStalledDownloads()
+        dropStalledLiveConns()
     end while
 end sub
 
@@ -187,6 +190,7 @@ sub handleRequest(c as object)
         end if
     else if route = "/live"
         ' Only the player's own name (User-Agent) is passed on to Twitch with the list request.
+        c.liveSince = uptime(0)
         if ua <> m.liveUa
             m.liveUa = ua
             logLine("Live lists asked for by: " + ua)
@@ -266,6 +270,20 @@ sub dropStalledDownloads()
             logLine("A download took over " + Int(limit / 1000).toStr() + " seconds and was dropped (" + hostOf(job.url) + ")")
             if job.live = true then noteLiveFailure()
             failJob(job)
+        end if
+    end for
+end sub
+
+' A live request the server never finished answering (no reply, or a reply the player does not take) counts
+' as a failed live list, like a 502, so the player falls back to the direct link. Closing the socket makes
+' the player's own fetch fail instead of waiting on it.
+sub dropStalledLiveConns()
+    for each key in m.conns.Keys()
+        c = m.conns[key]
+        if liveConnStalled(c, uptime(0), m.LIVE_CONN_SEC)
+            logLine("A live list request was not answered in " + m.LIVE_CONN_SEC.toStr() + " seconds and was dropped")
+            noteLiveFailure()
+            closeConn(c)
         end if
     end for
 end sub
@@ -524,6 +542,8 @@ sub sendSimple(c as object, code as integer, reason as string)
 end sub
 
 sub sendResponse(c as object, code as integer, reason as string, ctype as string, body as object)
+    ' A late download can finish after its request was dropped.
+    if m.conns[c.id] = invalid then return
     hdr = "HTTP/1.1 " + code.toStr() + " " + reason + m.CRLF
     hdr = hdr + "Content-Type: " + ctype + m.CRLF
     hdr = hdr + "Content-Length: " + body.Count().toStr() + m.CRLF
