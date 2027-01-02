@@ -18,6 +18,7 @@ sub runRelay()
     m.variants = invalid
     m.masterText = ""
     m.mediaUrl = ""
+    m.loopback = false
     m.lastGood = {}
     m.failures = {}
     m.fetches = {}
@@ -65,21 +66,23 @@ end sub
 
 function relayPrepare() as boolean
     source = m.top.sourceUrl
+    m.loopback = lowLatencyLoopback(source)
     text = relayFetch(source)
     if text = invalid
         m.top.status = { failure: "source_unavailable" }
         return false
     end if
-    if text.InStr("#EXT-X-STREAM-INF:") >= 0 and lowLatencyLoopback(source)
-        ' The ad-fix server leaves master variants direct, which would skip the fix.
-    else if text.InStr("#EXT-X-STREAM-INF:") >= 0
+    if text.InStr("#EXT-X-STREAM-INF:") >= 0
         master = lowLatencyMaster(text, source)
-        if master <> invalid
+        ' The splitter's master points its tracks back at the device, and relaying those
+        ' keeps the split in the chain. The ad-fix server leaves its variants on Twitch,
+        ' and relaying those would skip the fix, so that master is left alone.
+        if master <> invalid and (not m.loopback or lowLatencyAllLoopback(master.variants))
             m.variants = master.variants
             m.masterText = master.text
             return true
         end if
-    else if lowLatencyMedia(text, { anchor: -1& }, m.startCount, m.maxCount) <> invalid
+    else if lowLatencyMedia(text, { anchor: -1& }, m.startCount, m.maxCount, m.loopback) <> invalid
         m.mediaUrl = source
         return true
     end if
@@ -201,7 +204,7 @@ end sub
 ' re-serves that path's last good playlist. Each path has its own budget; once
 ' spent, the 502 lets the player's own recovery fetch a fresh source.
 function relayMediaBody(path as string, text as dynamic) as dynamic
-    body = lowLatencyMedia(text, m.state, m.startCount, m.maxCount)
+    body = lowLatencyMedia(text, m.state, m.startCount, m.maxCount, m.loopback)
     if body <> invalid
         m.lastGood[path] = body
         m.failures[path] = 0

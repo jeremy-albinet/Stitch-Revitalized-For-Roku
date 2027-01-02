@@ -89,6 +89,27 @@ namespace tests
             m.assertInvalid(lowLatencyMaster(text, m.base))
         end sub
 
+        @it("relays the splitter's separate audio, which is one upstream list split in two")
+        sub master_relaysSplitAudio()
+            split = "http://127.0.0.1:5757/m3u8?u=x"
+            text = m.lf(["#EXTM3U", "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=" + chr(34) + "aac" + chr(34) + ",URI=" + chr(34) + split + "&track=audio" + chr(34), "#EXT-X-STREAM-INF:BANDWIDTH=1000,AUDIO=" + chr(34) + "aac" + chr(34), split + "&track=video"])
+            result = lowLatencyMaster(text, split)
+            m.assertNotInvalid(result)
+            m.assertEqual(result.variants.Count(), 2)
+            m.assertEqual(result.variants[0], split + "&track=audio")
+            m.assertEqual(result.variants[1], split + "&track=video")
+            m.assertTrue(result.text.InStr("URI=" + chr(34) + "/v/0.m3u8" + chr(34)) >= 0)
+            m.assertTrue(result.text.InStr("/v/1.m3u8") >= 0)
+            m.assertEqual(result.text.InStr("127.0.0.1"), -1)
+        end sub
+
+        @it("tells the splitter's master from the ad-fix server's")
+        sub master_allLoopback()
+            m.assertTrue(lowLatencyAllLoopback(["http://127.0.0.1:5757/m3u8?u=a", "http://127.0.0.1:5757/m3u8?u=b"]))
+            m.assertFalse(lowLatencyAllLoopback(["http://127.0.0.1:5757/m3u8?u=a", "https://v.example/a.m3u8"]))
+            m.assertFalse(lowLatencyAllLoopback([]))
+        end sub
+
         '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
         @describe("lowLatencyResolve")
         '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -247,6 +268,35 @@ namespace tests
             m.assertInvalid(lowLatencyMedia(m.media(100, 5).Replace("https://seg", "http://seg"), state, 3, 15))
             m.assertInvalid(lowLatencyMedia(m.media(100, 5).Replace("#EXT-X-MEDIA-SEQUENCE:100", ""), state, 3, 15))
             m.assertInvalid(lowLatencyMedia("garbage", state, 3, 15))
+        end sub
+
+        @it("keeps the splitter's loopback pieces, and only for a playlist it served")
+        sub media_splitPieces()
+            piece = "http://127.0.0.1:5757/s?u=x&k=media&track=video"
+            map = ["#EXT-X-MAP:URI=" + chr(34) + "http://127.0.0.1:5757/s?u=x&k=init&track=video" + chr(34)]
+            text = m.media(100, 5, map).Replace("https://seg.example/", piece + "&n=")
+            m.assertInvalid(lowLatencyMedia(text, { anchor: -1& }, 3, 15))
+            body = lowLatencyMedia(text, { anchor: -1& }, 3, 15, true)
+            m.assertNotInvalid(body)
+            m.assertTrue(body.InStr("k=init") >= 0)
+            m.assertEqual(m.sequenceOf(body), 102)
+        end sub
+
+        @it("refuses another machine's http pieces even from a loopback playlist")
+        sub media_refusesForeignHttp()
+            text = m.media(100, 5).Replace("https://seg.example/", "http://192.168.1.9:8080/s?n=")
+            m.assertInvalid(lowLatencyMedia(text, { anchor: -1& }, 3, 15, true))
+        end sub
+
+        @it("trims audio and video of one split stream to the same window")
+        sub media_splitTracksShareAnchor()
+            state = { anchor: -1& }
+            audio = m.media(100, 10).Replace("https://seg.example/", "http://127.0.0.1:5757/s?track=audio&n=")
+            video = m.media(100, 10).Replace("https://seg.example/", "http://127.0.0.1:5757/s?track=video&n=")
+            audioBody = lowLatencyMedia(audio, state, 3, 15, true)
+            videoBody = lowLatencyMedia(video, state, 3, 15, true)
+            m.assertEqual(m.sequenceOf(audioBody), m.sequenceOf(videoBody))
+            m.assertEqual(m.sequenceOf(audioBody), 107)
         end sub
 
         '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
