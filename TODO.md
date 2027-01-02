@@ -16,3 +16,4 @@
 - [ ] CustomVideo and StitchVideo carry duplicated overlay edits; consolidate.
 - [ ] "LIVE" badge text is not via tr() and its color is a literal.
 - [ ] AGENTS.md mentions FollowedStreamsBar (now RecentlyWatchedBar).
+- [ ] `settingsPersistence.spec.bs` writes and deletes the real `playback.lowLatency` key in the `$default$` section, so running `npm test` on a device turns the user's Low latency setting off. Use a test-only key, or save and restore the value.

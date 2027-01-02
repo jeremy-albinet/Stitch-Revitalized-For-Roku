@@ -4,8 +4,9 @@
 ' prefetch segments download at broadcast speed; Roku then waits longer to
 ' start and lowers quality, so they are not used.
 
-' Rewrites each variant URI to a relay path. Alternate renditions with their
-' own URIs (separate audio) are refused; those streams play directly.
+' Rewrites each variant URI to a relay path. Alternate renditions with their own URIs
+' (the splitter's separate audio) are relayed the same way, so every track of one stream
+' is trimmed to the same window; from a Twitch master they are refused and it plays direct.
 function lowLatencyMaster(text as dynamic, baseUrl as string) as dynamic
     if GetInterface(text, "ifString") = invalid then return invalid
     if text.Len() < 7 or text.Len() > 262144 then return invalid
@@ -29,13 +30,44 @@ function lowLatencyMaster(text as dynamic, baseUrl as string) as dynamic
             out.Push(line)
             pending = true
         else if line.Left(13) = "#EXT-X-MEDIA:" and line.InStr("URI=") >= 0
-            return invalid
+            ' Only the splitter's own master: its tracks are one upstream list split in two, so
+            ' one window fits both. Two Twitch lists may number segments apart, and trimming
+            ' them to a shared anchor would pull audio and video out of step.
+            if not lowLatencyLoopback(baseUrl) then return invalid
+            rendition = lowLatencyRendition(line, baseUrl, variants)
+            if rendition = "" then return invalid
+            out.Push(rendition)
         else if line.Left(26) <> "#EXT-X-I-FRAME-STREAM-INF:"
             out.Push(line)
         end if
     end for
     if pending or variants.Count() = 0 then return invalid
     return { text: out.Join(Chr(10)) + Chr(10), variants: variants }
+end function
+
+' Points one alternate rendition at a relay path, keeping the rest of the tag as it is.
+' Returns "" when the URI is missing or does not resolve, which refuses the master.
+function lowLatencyRendition(line as string, baseUrl as string, variants as object) as string
+    quote = Chr(34)
+    at = line.InStr("URI=" + quote)
+    if at < 0 then return ""
+    rest = line.Mid(at + 5)
+    close = rest.InStr(quote)
+    if close < 0 then return ""
+    url = lowLatencyResolve(baseUrl, rest.Left(close))
+    if url = "" or variants.Count() >= 32 then return ""
+    variants.Push(url)
+    return line.Left(at + 5) + "/v/" + (variants.Count() - 1).ToStr() + ".m3u8" + rest.Mid(close)
+end function
+
+' Every variant of a loopback master is the device's own: the splitter points its master
+' back at itself, while the ad-fix server leaves its variants on Twitch.
+function lowLatencyAllLoopback(variants as object) as boolean
+    if variants.Count() = 0 then return false
+    for each url in variants
+        if not lowLatencyLoopback(url) then return false
+    end for
+    return true
 end function
 
 ' Only the device's own loopback is an allowed http origin (the built-in ad-fix server).
@@ -73,7 +105,10 @@ end function
 ' and keeping it would count it twice). The result is a function of the piece alone,
 ' so it never differs from upstream's number for that piece, in any variant, and never
 ' decreases as the window moves forward.
-function lowLatencyMedia(text as dynamic, state as object, startCount as integer, maxCount as integer) as dynamic
+'
+' loopback is true only for a playlist the splitter served from this device: its pieces
+' are loopback links back to the splitter, where a Twitch list may only name https.
+function lowLatencyMedia(text as dynamic, state as object, startCount as integer, maxCount as integer, loopback = false as boolean) as dynamic
     if GetInterface(text, "ifString") = invalid then return invalid
     if text.Len() < 7 or text.Len() > 262144 then return invalid
     lines = text.Split(Chr(10))
@@ -93,7 +128,7 @@ function lowLatencyMedia(text as dynamic, state as object, startCount as integer
         line = lines[index].Trim()
         if line = ""
         else if line.Left(1) <> "#"
-            if duration = "" or line.Left(8) <> "https://" or unsafe.IsMatch(line) then return invalid
+            if duration = "" or not lowLatencyPiece(line, loopback) or unsafe.IsMatch(line) then return invalid
             block.Push(line)
             blocks.Push({ lines: block, duration: duration, map: map })
             block = []
@@ -120,9 +155,10 @@ function lowLatencyMedia(text as dynamic, state as object, startCount as integer
         else if line.Left(17) = "#EXT-X-BYTERANGE:" or line.Left(11) = "#EXT-X-KEY:"
             return invalid
         else if line.Left(11) = "#EXT-X-MAP:"
-            ' Only an absolute https URI: a relative one resolves against the relay,
+            ' Only an absolute URI: a relative one resolves against the relay,
             ' which has no route for it, and the init segment would 404.
-            if line.InStr(Chr(34) + "https://") < 0 then return invalid
+            mapUri = lowLatencyUri(line)
+            if not lowLatencyPiece(mapUri, loopback) or unsafe.IsMatch(mapUri) then return invalid
             map = line
             block.Push(line)
         else if blocks.Count() = 0 and block.Count() = 0 and not lowLatencySegmentTag(line)
@@ -177,6 +213,24 @@ function lowLatencyMedia(text as dynamic, state as object, startCount as integer
     end for
     if ended then out.Push("#EXT-X-ENDLIST")
     return out.Join(Chr(10)) + Chr(10)
+end function
+
+' A piece (segment or init) may be Twitch's own https, or this device's loopback when the
+' splitter served the playlist it is listed in.
+function lowLatencyPiece(url as string, loopback as boolean) as boolean
+    if url.Left(8) = "https://" then return true
+    return loopback and lowLatencyLoopback(url)
+end function
+
+' Value of URI="..." in a tag line, "" when there is none.
+function lowLatencyUri(line as string) as string
+    quote = Chr(34)
+    at = line.InStr("URI=" + quote)
+    if at < 0 then return ""
+    rest = line.Mid(at + 5)
+    close = rest.InStr(quote)
+    if close < 0 then return ""
+    return rest.Left(close)
 end function
 
 function lowLatencySegmentTag(line as string) as boolean

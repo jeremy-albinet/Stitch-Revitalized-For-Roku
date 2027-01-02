@@ -18,19 +18,27 @@ sub resetLowLatencyPlayback()
     m.lowLatencyUnavailable = false
 end sub
 
-' Relayed only: plain https Twitch live links, and the same links when the live ad-break
-' fix routes them through the built-in server (loopback http, the default). Chain:
-' Twitch -> ad-fix server -> relay -> player. The ad fix owns #EXT-X-DISCONTINUITY-SEQUENCE
-' and the relay keeps it correct for its trimmed window (see lowLatencyMedia). Transmuxed
-' or proxied streams and any other http link are left alone.
+' Relayed: plain https Twitch live links, the same links when the live ad-break fix routes
+' them through the built-in server (loopback http, the default), and Enhanced Broadcasting
+' streams the built-in splitter serves from the same loopback. Chains:
+' Twitch -> ad-fix server -> relay -> player, and Twitch -> splitter -> relay -> player.
+' The ad fix owns #EXT-X-DISCONTINUITY-SEQUENCE and the relay keeps it correct for its
+' trimmed window (see lowLatencyMedia). An external proxy server, unsplit Enhanced
+' Broadcasting and any other http link are left alone.
 function lowLatencyEligible() as boolean
     if m.lowLatencyUnavailable then return false
     if m.top.contentRequested = invalid or m.top.content = invalid then return false
     if m.top.contentRequested.contentType <> "LIVE" then return false
-    if m.top.content.isProxied = true or m.top.content.isTransmux = true then return false
+    ' Enhanced Broadcasting with no splitter to play it: the player cannot start it at all.
+    if m.top.content.isTransmux = true then return false
     url = m.top.content.url
     if GetInterface(url, "ifString") = invalid then return false
     if get_user_setting("playback.lowLatency", "false") <> "true" then return false
+    if m.top.content.isProxied = true
+        ' Only the device's own splitter. An external proxy is another machine's http,
+        ' which the relay will not serve signed links from.
+        return lowLatencyLoopback(url) and isSplitRouted(url)
+    end if
     if url.Left(8) = "https://" then return true
     return lowLatencyLoopback(url) and isLiveRouted(url)
 end function
