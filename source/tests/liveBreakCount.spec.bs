@@ -366,6 +366,17 @@ namespace tests
             m.assertTrue(isLiveRouted(routed + "&k=1a2b3c"))
         end sub
 
+        @it("tells a split list from a live list and from a Twitch link")
+        sub splitLink()
+            direct = "https://usher.ttvnw.net/api/channel/hls/x.m3u8?sig=a"
+            split = "http://127.0.0.1:5757/m3u8?u=" + direct.EncodeUriComponent() + "&track=audio"
+            m.assertTrue(isSplitRouted(split))
+            m.assertFalse(isSplitRouted("http://127.0.0.1:5757/live?u=x"))
+            m.assertFalse(isSplitRouted(direct))
+            m.assertFalse(isSplitRouted("http://192.168.1.9:8080/m3u8?u=x"))
+            m.assertFalse(isSplitRouted(invalid))
+        end sub
+
     end class
 
 end namespace

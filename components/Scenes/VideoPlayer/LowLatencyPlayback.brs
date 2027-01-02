@@ -34,13 +34,21 @@ function lowLatencyEligible() as boolean
     url = m.top.content.url
     if GetInterface(url, "ifString") = invalid then return false
     if get_user_setting("playback.lowLatency", "false") <> "true" then return false
-    if m.top.content.isProxied = true
-        ' Only the device's own splitter. An external proxy is another machine's http,
-        ' which the relay will not serve signed links from.
-        return lowLatencyLoopback(url) and isSplitRouted(url)
-    end if
     if url.Left(8) = "https://" then return true
-    return lowLatencyLoopback(url) and isLiveRouted(url)
+    ' The link alone decides: a quality change rebuilds the content node from the request and
+    ' the chosen metadata entry, which carry the proxied link but not isProxied.
+    if not lowLatencyOurServer(url) then return false
+    return isLiveRouted(url) or isSplitRouted(url)
+end function
+
+' The only loopback the relay may trust is this app's own built-in server. An external proxy
+' is another machine's http, and the Proxy URL setting can name any loopback port, including
+' another service on the device.
+function lowLatencyOurServer(url as string) as boolean
+    if not lowLatencyLoopback(url) then return false
+    server = m.global.demuxServer
+    if server = invalid then return false
+    return url.InStr("http://127.0.0.1:" + server.port.ToStr() + "/") = 0
 end function
 
 ' True means playContent waits for a fresh relay to report its local URL.

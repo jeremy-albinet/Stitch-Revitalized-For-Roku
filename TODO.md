@@ -17,3 +17,4 @@
 - [ ] "LIVE" badge text is not via tr() and its color is a literal.
 - [ ] AGENTS.md mentions FollowedStreamsBar (now RecentlyWatchedBar).
 - [ ] `settingsPersistence.spec.bs` writes and deletes the real `playback.lowLatency` key in the `$default$` section, so running `npm test` on a device turns the user's Low latency setting off. Use a test-only key, or save and restore the value.
+- [ ] `keepBreakCount` keys its break ledger by playback session and counts marks below each track's own `pl.first`, so a split stream's audio and video lists can be served different `#EXT-X-DISCONTINUITY-SEQUENCE` values when their refreshes straddle an ad break (`components/Tasks/DemuxHls.brs:360`, reached from `DemuxServer.brs:325`). Pre-dates the low-latency relay; check on a real ad break before trusting either number.
